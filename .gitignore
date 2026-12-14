@@ -1,0 +1,13 @@
+bin/
+obj/
+cache/
+webview2-profile/
+config.json
+config.pre-restore.bak.json
+*.log
+*.exe
+*.pdb
+*.user
+.vs/
+release/
+publish/

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Models\*.cs" LinkBase="Models" />
+    <Compile Include="..\Services\CredentialProtector.cs" Link="Services\CredentialProtector.cs" />
+    <Compile Include="..\Services\SessionLogger.cs" Link="Services\SessionLogger.cs" />
+    <Compile Include="..\Services\ConfigService.cs" Link="Services\ConfigService.cs" />
+    <Compile Include="..\Services\PosterCacheService.cs" Link="Services\PosterCacheService.cs" />
+    <Compile Include="..\Services\RateLimitGuard.cs" Link="Services\RateLimitGuard.cs" />
+    <Compile Include="..\Services\MangaMetadataParser.cs" Link="Services\MangaMetadataParser.cs" />
+    <Compile Include="..\Services\WnacgHtmlParser.cs" Link="Services\WnacgHtmlParser.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,2042 @@
+<Window x:Class="WnacgMangaApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="韩漫下载助手 - Wnacg Manga Studio"
+        Width="1280" Height="820"
+        MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource RailBgBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        FontFamily="Microsoft YaHei UI, Segoe UI, sans-serif"
+        FontSize="13"
+        Icon="Assets/app.ico"
+        StateChanged="Window_StateChanged">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="0"
+                  ResizeBorderThickness="6"
+                  GlassFrameThickness="1"
+                  CornerRadius="0"
+                  UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+    <ControlTemplate x:Key="FlatTransparentButtonTemplate" TargetType="Button">
+      <ContentPresenter/>
+    </ControlTemplate>
+
+    <!-- Kazumi Expressive Manga Poster Card Template -->
+    <DataTemplate x:Key="PosterGridCardTemplate">
+      <Border Width="178" Margin="0,0,18,22" Background="{DynamicResource PosterCardBgBrush}"
+              CornerRadius="14" ClipToBounds="True" Cursor="Hand" RenderTransformOrigin="0.5,0.5">
+        <Border.RenderTransform>
+          <TranslateTransform Y="0"/>
+        </Border.RenderTransform>
+        <Border.Style>
+          <Style TargetType="Border">
+            <Style.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Trigger.EnterActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(TranslateTransform.Y)" To="-5" Duration="0:0:0.18">
+                        <DoubleAnimation.EasingFunction>
+                          <CubicEase EasingMode="EaseOut"/>
+                        </DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </Trigger.EnterActions>
+                <Trigger.ExitActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(TranslateTransform.Y)" To="0" Duration="0:0:0.18">
+                        <DoubleAnimation.EasingFunction>
+                          <CubicEase EasingMode="EaseOut"/>
+                        </DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </Trigger.ExitActions>
+              </Trigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <Grid>
+          <Button Click="PosterCard_Click" Tag="{Binding}" Template="{StaticResource FlatTransparentButtonTemplate}"
+                  Cursor="Hand" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <StackPanel>
+              <Border Height="224" CornerRadius="14" Background="{DynamicResource BgSoftBrush}" ClipToBounds="True">
+                <Grid>
+                  <Path Data="{StaticResource IconBook}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform"
+                        Width="34" Height="34" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.55"/>
+                  <Image x:Name="PosterCoverImg" Source="{Binding CoverImage}" Stretch="UniformToFill" RenderTransformOrigin="0.5,0.5">
+                    <Image.RenderTransform>
+                      <ScaleTransform ScaleX="1" ScaleY="1"/>
+                    </Image.RenderTransform>
+                  </Image>
+                  <!-- Top-Left Type Badge (合集 / 单集, Korean Manga Only) -->
+                  <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,8,0,0"
+                          CornerRadius="10" Padding="8,3" IsHitTestVisible="False"
+                          Visibility="{Binding ShowTypeBadge, Converter={StaticResource BoolToVis}}">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Setter Property="Background" Value="#B0191D17"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsCollection}" Value="True">
+                            <Setter Property="Background" Value="#CC6D28D9"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding CardTypeBadge}" FontSize="10.5" FontWeight="SemiBold" Foreground="#F8FAF4"/>
+                  </Border>
+                </Grid>
+              </Border>
+              <StackPanel Margin="10,9,10,10">
+                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium"
+                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"
+                           TextTrimming="CharacterEllipsis" Height="36"
+                           ToolTip="{Binding Title}"/>
+                <TextBlock Text="{Binding InfoText}" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}"
+                           Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding InfoText}" Value="">
+                          <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+              </StackPanel>
+            </StackPanel>
+          </Button>
+
+          <!-- Floating Favorite Heart Button -->
+          <Button Click="ToggleFavoriteBtn_Click" Tag="{Binding}" Template="{StaticResource FlatTransparentButtonTemplate}"
+                  Focusable="False" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0" Width="32" Height="32" Cursor="Hand">
+            <Button.Style>
+              <Style TargetType="Button">
+                <Setter Property="ToolTip" Value="收藏漫画"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                    <Setter Property="ToolTip" Value="取消收藏"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Button.Style>
+            <Border Width="32" Height="32" CornerRadius="16" Background="#B0191D17">
+              <Path Stretch="Uniform" Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Path.Style>
+                  <Style TargetType="Path">
+                    <Setter Property="Data" Value="{StaticResource IconHeartOutline}"/>
+                    <Setter Property="Fill" Value="#F8FAF4"/>
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                        <Setter Property="Data" Value="{StaticResource IconHeartFilled}"/>
+                        <Setter Property="Fill" Value="#FB7185"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Path.Style>
+              </Path>
+            </Border>
+          </Button>
+        </Grid>
+        <Border.Triggers>
+          <EventTrigger RoutedEvent="MouseEnter">
+            <BeginStoryboard>
+              <Storyboard>
+                <DoubleAnimation Storyboard.TargetName="PosterCoverImg" Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)" To="1.045" Duration="0:0:0.22">
+                  <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut"/>
+                  </DoubleAnimation.EasingFunction>
+                </DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetName="PosterCoverImg" Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)" To="1.045" Duration="0:0:0.22">
+                  <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut"/>
+                  </DoubleAnimation.EasingFunction>
+                </DoubleAnimation>
+              </Storyboard>
+            </BeginStoryboard>
+          </EventTrigger>
+          <EventTrigger RoutedEvent="MouseLeave">
+            <BeginStoryboard>
+              <Storyboard>
+                <DoubleAnimation Storyboard.TargetName="PosterCoverImg" Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)" To="1.0" Duration="0:0:0.22"/>
+                <DoubleAnimation Storyboard.TargetName="PosterCoverImg" Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)" To="1.0" Duration="0:0:0.22"/>
+              </Storyboard>
+            </BeginStoryboard>
+          </EventTrigger>
+        </Border.Triggers>
+      </Border>
+    </DataTemplate>
+  </Window.Resources>
+
+  <Grid x:Name="RootChromeGrid">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- Left Kazumi NavigationRail -->
+    <Border x:Name="NavRailBorder" Grid.Column="0" Width="82" Background="{DynamicResource RailBgBrush}" Padding="0,18,0,22"
+            MouseLeftButtonDown="NavRailBorder_MouseLeftButtonDown">
+      <Grid>
+        <!-- Top Search FAB (Global Search) -->
+        <Button x:Name="NavSearchFab" Style="{StaticResource NavRailFabButtonStyle}"
+                VerticalAlignment="Top" HorizontalAlignment="Center"
+                ToolTip="全站搜索漫画" Click="NavSearchFab_Click">
+          <Path Data="{StaticResource IconSearch}" Fill="{DynamicResource FabFgBrush}" Stretch="Uniform" Width="20" Height="20"/>
+        </Button>
+
+        <!-- Bottom 3 Root Tabs: 推荐 / 收藏 / 设置 -->
+        <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center">
+          <RadioButton x:Name="NavRecommendTab" GroupName="MainPageNav" Style="{StaticResource NavRailItemRadioStyle}"
+                       Uid="recommend" Tag="{StaticResource IconHomeFilled}" Content="推荐"
+                       IsChecked="True" Checked="NavTab_Checked"/>
+          <RadioButton x:Name="NavFavoritesTab" GroupName="MainPageNav" Style="{StaticResource NavRailItemRadioStyle}"
+                       Uid="favorites" Tag="{StaticResource IconHeartOutline}" Content="收藏"
+                       Checked="NavTab_Checked"/>
+          <RadioButton x:Name="NavSettingsTab" GroupName="MainPageNav" Style="{StaticResource NavRailItemRadioStyle}"
+                       Uid="settings" Tag="{StaticResource IconSettingOutline}" Content="设置"
+                       Checked="NavTab_Checked"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Main Rounded Content Shell -->
+    <Border x:Name="MainContentShell" Grid.Column="1" Background="{DynamicResource BgBrush}" CornerRadius="22,0,0,0" ClipToBounds="True"
+            MouseLeftButtonDown="MainContentShell_MouseLeftButtonDown">
+      <Grid>
+        <!-- Floating Top-Right Window Controls -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Margin="0,12,14,0" Panel.ZIndex="100">
+          <Button x:Name="WinMinBtn" Style="{StaticResource WindowControlButtonStyle}"
+                  Click="WinMinBtn_Click" ToolTip="最小化" Margin="0,0,2,0">
+            <Path Data="{StaticResource IconWinMinimize}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform" Width="12" Height="12"/>
+          </Button>
+          <Button x:Name="WinMaxBtn" Style="{StaticResource WindowControlButtonStyle}"
+                  Click="WinMaxBtn_Click" ToolTip="最大化" Margin="0,0,2,0">
+            <Path x:Name="WinMaxIconPath" Data="{StaticResource IconWinMaximize}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform" Width="11" Height="11"/>
+          </Button>
+          <Button x:Name="WinCloseBtn" Style="{StaticResource WindowCloseButtonStyle}"
+                  Click="WinCloseBtn_Click" ToolTip="关闭">
+            <Path Data="{StaticResource IconClose}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                  Stretch="Uniform" Width="11" Height="11"/>
+          </Button>
+        </StackPanel>
+
+        <!-- ==================== PAGE A: RECOMMEND (Category Picker: 韩漫) ==================== -->
+        <Grid x:Name="RecommendPageRoot" Visibility="Visible" Opacity="1">
+          <Grid.RenderTransform>
+            <TranslateTransform x:Name="RecommendPageTransform" X="0" Y="0"/>
+          </Grid.RenderTransform>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <Grid Grid.Row="0" Margin="26,20,26,14">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="RecommendCategoryTitle" Text="韩漫分类" FontSize="22" FontWeight="Bold"
+                           Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="12" Padding="10,4" Margin="12,0,0,0" VerticalAlignment="Center">
+                  <TextBlock x:Name="RecommendCountText" Text="点击加载或登录查看" FontSize="12" FontWeight="SemiBold"
+                             Foreground="{DynamicResource AccentTextBrush}"/>
+                </Border>
+                <Button x:Name="RecommendLoginStatusBtn" Style="{StaticResource TonalPillButtonStyle}"
+                        Margin="10,0,0,0" Padding="12,5" Click="OpenLoginPopupBtn_Click"
+                        ToolTip="弹出内置浏览器登录窗口（自动填入账号密码并由您完成滑块验证）">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource IconUser}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="13" Height="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="RecommendLoginStatusText" Text="未登录 · 点击登录" FontSize="12" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+
+              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,122,0">
+                <Button x:Name="RecommendQueueJumpBtn" Style="{StaticResource TonalPillButtonStyle}"
+                        Margin="0,0,8,0" Visibility="Collapsed" Click="RecommendQueueJumpBtn_Click"
+                        ToolTip="打开下载队列所在页面">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource IconDownload}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="13" Height="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="RecommendQueueJumpText" Text="队列 (0)" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+
+                <Grid Width="210" Height="38" Margin="0,0,8,0">
+                  <TextBox x:Name="RecommendFilterBox" Style="{StaticResource SearchPillTextBoxStyle}"
+                           Padding="36,6,14,6" FontSize="13" TextChanged="RecommendFilterBox_TextChanged"/>
+                  <Path Data="{StaticResource IconSearch}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform"
+                        Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False"/>
+                  <TextBlock x:Name="RecommendFilterPlaceholder" Text="筛选当前页漫画名..." Foreground="{DynamicResource TextMutedBrush}"
+                             IsHitTestVisible="False" VerticalAlignment="Center" Margin="38,0,14,0" FontSize="12.5" Opacity="0.8"/>
+                </Grid>
+
+                <Button x:Name="RecommendOpenBrowserBtn" Style="{StaticResource IconCircleButtonStyle}"
+                        Click="OpenBrowserWindowBtn_Click" ToolTip="打开内置浏览器" Margin="0,0,4,0">
+                  <Path Data="{StaticResource IconBrowser}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="16" Height="16"/>
+                </Button>
+                <Button x:Name="RecommendRefreshBtn" Style="{StaticResource IconCircleButtonStyle}"
+                        Click="RecommendRefreshBtn_Click" ToolTip="按人工节奏刷新当前页">
+                  <Path Data="{StaticResource IconReload}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="16" Height="16"/>
+                </Button>
+              </StackPanel>
+            </Grid>
+
+            <!-- Category Pills (Replaces Season Picker — currently Korean Manhwa only) -->
+            <Grid Grid.Row="1" Margin="0,12,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <WrapPanel x:Name="CategoryPillsHost" VerticalAlignment="Center"/>
+              <Border Grid.Column="1" Background="{DynamicResource BgSoftBrush}" BorderBrush="{DynamicResource BorderBrushTheme}"
+                      BorderThickness="1" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <Path x:Name="RecommendRateBadgeIcon" Data="{StaticResource IconShield}" Fill="{DynamicResource AccentBrush}"
+                        Stretch="Uniform" Width="13" Height="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="RecommendRateBadgeText" Text="防风控: 安全待命" FontSize="11.5"
+                             Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </Grid>
+
+          <ScrollViewer x:Name="RecommendPageScroller" Grid.Row="1" Focusable="False" VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled" ScrollChanged="PageScroller_ScrollChanged">
+            <StackPanel Margin="26,4,26,28">
+              <Border x:Name="RecommendStatusBanner" Style="{StaticResource CardBorderStyle}" Padding="14,10" Margin="0,0,0,14" Visibility="Collapsed">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Path x:Name="RecommendStatusIcon" Data="{StaticResource IconShield}" Fill="{DynamicResource AccentBrush}" Stretch="Uniform" Width="15" Height="15" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="RecommendStatusText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12.5"/>
+                  </StackPanel>
+                  <Button x:Name="RecommendStatusActionBtn" Grid.Column="1" Style="{StaticResource TonalPillButtonStyle}"
+                          Content="打开登录 / 验证窗口" Padding="12,5" Visibility="Collapsed" Click="OpenLoginPopupBtn_Click"/>
+                </Grid>
+              </Border>
+
+              <StackPanel x:Name="RecommendEmptyPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,68,0,40" Visibility="Collapsed">
+                <Border Width="76" Height="76" CornerRadius="26" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center" Margin="0,0,0,16">
+                  <Path Data="{StaticResource IconBook}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="32" Height="32"/>
+                </Border>
+                <TextBlock x:Name="RecommendEmptyTitle" Text="点击上方登录或加载韩漫第 1 页" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                <TextBlock x:Name="RecommendEmptyDesc" Text="使用内置浏览器会话访问网站，登录后即可浏览和下载韩漫" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,0,0,16"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                  <Button Style="{StaticResource PrimaryButtonStyle}" Content="登录并完成滑块验证" Click="OpenLoginPopupBtn_Click" Margin="0,0,10,0"/>
+                  <Button Style="{StaticResource SecondaryButtonStyle}" Content="加载当前分类第 1 页" Click="RecommendLoadPage1Btn_Click"/>
+                </StackPanel>
+              </StackPanel>
+
+              <ItemsControl x:Name="RecommendCardsList" Margin="0,0,-18,0" ItemTemplate="{StaticResource PosterGridCardTemplate}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal"/>
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+              </ItemsControl>
+
+              <!-- Manual Pagination Bar (Never auto-crawls) -->
+              <Border x:Name="RecommendPagerBar" Style="{StaticResource CardBorderStyle}" Padding="14,10" Margin="0,10,0,0"
+                      HorizontalAlignment="Center" Visibility="Collapsed">
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <Button x:Name="RecommendPrevPageBtn" Style="{StaticResource SecondaryButtonStyle}" Content="上一页" Padding="14,6" Margin="0,0,6,0" Click="RecommendPrevPageBtn_Click"/>
+                  <StackPanel x:Name="RecommendPageNumbersHost" Orientation="Horizontal" VerticalAlignment="Center"/>
+                  <Button x:Name="RecommendNextPageBtn" Style="{StaticResource TonalPillButtonStyle}" Content="下一页" Padding="14,6" Margin="6,0,0,0" Click="RecommendNextPageBtn_Click"/>
+                  <StackPanel x:Name="RecommendJumpHost" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0" Visibility="Collapsed">
+                    <TextBlock Text="跳至" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox x:Name="RecommendJumpPageBox" Style="{StaticResource ModernTextBoxStyle}" Width="54" Padding="6,4" FontSize="12.5"
+                             HorizontalContentAlignment="Center" VerticalAlignment="Center" ToolTip="输入页码后按回车或点击跳转"
+                             KeyDown="RecommendJumpPageBox_KeyDown"/>
+                    <TextBlock Text="页" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="6,0"/>
+                    <Button x:Name="RecommendJumpPageBtn" Style="{StaticResource SecondaryButtonStyle}" Content="跳转" Padding="12,5" FontSize="12" Click="RecommendJumpPageBtn_Click"/>
+                  </StackPanel>
+                </WrapPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+          <Button x:Name="RecommendScrollTopBtn" Grid.Row="1" Style="{StaticResource KazumiScrollTopFabStyle}"
+                  HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,26,24"
+                  Opacity="0" IsHitTestVisible="False" ToolTip="回到顶部" Click="RecommendScrollTopBtn_Click">
+            <Path Data="{StaticResource IconArrowUp}" Fill="{DynamicResource FabFgBrush}" Stretch="Uniform" Width="18" Height="18"/>
+          </Button>
+        </Grid>
+
+        <!-- ==================== PAGE B: GLOBAL SEARCH ==================== -->
+        <Grid x:Name="SearchPageRoot" Visibility="Collapsed" Opacity="0">
+          <Grid.RenderTransform>
+            <TranslateTransform x:Name="SearchPageTransform" X="0" Y="0"/>
+          </Grid.RenderTransform>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <Grid Grid.Row="0" Margin="20,16,24,8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+              <Button x:Name="SearchBackBtn" Style="{StaticResource IconCircleButtonStyle}" Click="SearchBackBtn_Click" ToolTip="返回">
+                <Path Data="{StaticResource IconArrowLeft}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="17" Height="17"/>
+              </Button>
+              <TextBlock Text="全站漫画搜索" FontSize="19" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,122,0">
+              <ComboBox x:Name="SearchSortCombo" Style="{StaticResource ModernComboBoxStyle}" Width="148" SelectedIndex="0" ToolTip="全站搜索排序方式">
+                <ComboBoxItem Content="最新发布" Tag="create_time_DESC"/>
+                <ComboBoxItem Content="今日热门" Tag="heat_day_DESC"/>
+                <ComboBoxItem Content="本周热门" Tag="heat_week_DESC"/>
+                <ComboBoxItem Content="本月热门" Tag="heat_month_DESC"/>
+                <ComboBoxItem Content="今年热门" Tag="heat_year_DESC"/>
+              </ComboBox>
+            </StackPanel>
+          </Grid>
+
+          <ScrollViewer x:Name="SearchPageScroller" Grid.Row="1" Focusable="False" VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled" ScrollChanged="PageScroller_ScrollChanged">
+            <StackPanel MaxWidth="1160" HorizontalAlignment="Stretch" Margin="64,12,64,32">
+              <Border x:Name="SearchPillBorder" MaxWidth="680" Height="50" CornerRadius="25" Background="{DynamicResource SearchPillBgBrush}"
+                      BorderBrush="{DynamicResource BorderBrushTheme}" BorderThickness="1" Padding="16,0,6,0"
+                      HorizontalAlignment="Stretch" Margin="0,4,0,22">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <Path Grid.Column="0" Data="{StaticResource IconSearch}" Fill="{DynamicResource TextMutedBrush}"
+                        Stretch="Uniform" Width="17" Height="17" Margin="2,0,12,0" VerticalAlignment="Center"/>
+                  <Grid Grid.Column="1" VerticalAlignment="Center">
+                    <TextBox x:Name="SearchInputBox" Background="Transparent" BorderThickness="0"
+                             Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource AccentBrush}"
+                             FontSize="14.5" Padding="0,6" VerticalContentAlignment="Center"
+                             KeyDown="SearchInputBox_KeyDown" TextChanged="SearchInputBox_TextChanged"/>
+                    <TextBlock x:Name="SearchPlaceholder" Text="全局搜索漫画标题、作者或标签（不限韩漫分类）"
+                               Foreground="{DynamicResource TextMutedBrush}" Opacity="0.78"
+                               IsHitTestVisible="False" VerticalAlignment="Center" FontSize="14"/>
+                  </Grid>
+                  <Button x:Name="ClearSearchBtn" Grid.Column="2" Style="{StaticResource IconCircleButtonStyle}"
+                          Width="34" Height="34" Visibility="Collapsed" Click="ClearSearchBtn_Click" ToolTip="清空输入">
+                    <Path Data="{StaticResource IconClose}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform" Width="12" Height="12"/>
+                  </Button>
+                  <Button x:Name="SearchBtn" Grid.Column="3" Style="{StaticResource PrimaryButtonStyle}"
+                          Padding="18,8" Margin="4,0,0,0" Click="SearchBtn_Click">
+                    <TextBlock Text="搜索" FontSize="13.5"/>
+                  </Button>
+                </Grid>
+              </Border>
+
+              <!-- Idle History -->
+              <StackPanel x:Name="SearchIdlePanel" MaxWidth="680" HorizontalAlignment="Stretch">
+                <Grid Margin="6,0,6,8">
+                  <TextBlock Text="最近搜索" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                  <Button x:Name="ClearHistoryBtn" Style="{StaticResource SmallActionButtonStyle}" HorizontalAlignment="Right"
+                          BorderThickness="0" Background="Transparent" Foreground="{DynamicResource AccentTextBrush}"
+                          Content="清空" Click="ClearHistoryBtn_Click" Visibility="Collapsed"/>
+                </Grid>
+                <StackPanel x:Name="HistoryListHost"/>
+                <TextBlock x:Name="NoHistoryText" Text="输入关键词按回车或点击搜索，支持全站所有漫画；点击海报即可查看下载列表"
+                           FontSize="13" Foreground="{DynamicResource TextMutedBrush}" Margin="6,10,6,0"/>
+              </StackPanel>
+
+              <!-- Search Results -->
+              <StackPanel x:Name="SearchResultsPanel" Visibility="Collapsed">
+                <Border x:Name="SearchStatusBanner" Style="{StaticResource CardBorderStyle}" Padding="14,10" Margin="0,0,0,14" Visibility="Collapsed">
+                  <StackPanel Orientation="Horizontal">
+                    <Path x:Name="SearchStatusIcon" Data="{StaticResource IconShield}" Fill="{DynamicResource AccentBrush}" Stretch="Uniform" Width="15" Height="15" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="SearchStatusText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12.5"/>
+                  </StackPanel>
+                </Border>
+
+                <Grid Margin="0,0,0,16">
+                  <StackPanel>
+                    <TextBlock Text="全局搜索结果" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                    <TextBlock x:Name="SearchResultCountText" Text="0 部漫画" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </Grid>
+
+                <StackPanel x:Name="SearchEmptyPanel" HorizontalAlignment="Center" Margin="0,48,0,28" Visibility="Collapsed">
+                  <Border Width="76" Height="76" CornerRadius="26" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center" Margin="0,0,0,14">
+                    <Path Data="{StaticResource IconSearch}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="30" Height="30"/>
+                  </Border>
+                  <TextBlock x:Name="SearchEmptyTitle" Text="正在通过内置浏览器搜索..." FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                  <TextBlock x:Name="SearchEmptyDesc" Text="严格单线程低频访问，请稍候" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
+                </StackPanel>
+
+                <ItemsControl x:Name="SearchBangumiGrid" Margin="0,0,-18,0" ItemTemplate="{StaticResource PosterGridCardTemplate}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <Border x:Name="SearchPagerBar" Style="{StaticResource CardBorderStyle}" Padding="14,10" Margin="0,10,0,0"
+                        HorizontalAlignment="Center" Visibility="Collapsed">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="SearchPrevPageBtn" Style="{StaticResource SecondaryButtonStyle}" Content="上一页" Padding="14,6" Click="SearchPrevPageBtn_Click"/>
+                    <TextBlock x:Name="SearchPageNumText" Text="第 1 页" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" Margin="16,0"/>
+                    <Button x:Name="SearchNextPageBtn" Style="{StaticResource TonalPillButtonStyle}" Content="下一页" Padding="14,6" Click="SearchNextPageBtn_Click"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+
+          <Button x:Name="SearchScrollTopBtn" Grid.Row="1" Style="{StaticResource KazumiScrollTopFabStyle}"
+                  HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,26,24"
+                  Opacity="0" IsHitTestVisible="False" ToolTip="回到顶部" Click="SearchScrollTopBtn_Click">
+            <Path Data="{StaticResource IconArrowUp}" Fill="{DynamicResource FabFgBrush}" Stretch="Uniform" Width="18" Height="18"/>
+          </Button>
+        </Grid>
+
+        <!-- ==================== PAGE C: MANGA DETAIL & BROWSER DOWNLOAD QUEUE ==================== -->
+        <Grid x:Name="DetailPageRoot" Visibility="Collapsed" Opacity="0">
+          <Grid.RenderTransform>
+            <TranslateTransform x:Name="DetailPageTransform" X="0" Y="0"/>
+          </Grid.RenderTransform>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <!-- Sticky Header -->
+          <Border Grid.Row="0" Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderBrushTheme}"
+                  BorderThickness="0,0,0,1" Padding="20,12,142,12">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+
+              <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                <Button x:Name="BackToSearchBtn" Style="{StaticResource SecondaryButtonStyle}" Padding="12,7" Click="BackToSearchBtn_Click">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource IconArrowLeft}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="13" Height="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="BackToSearchBtnText" Text="返回" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+
+              <Button x:Name="DetailTitleArea" Grid.Column="1"
+                      Template="{StaticResource FlatTransparentButtonTemplate}"
+                      HorizontalAlignment="Left" VerticalAlignment="Center"
+                      Focusable="False" Cursor="Hand" ToolTip="点击复制漫画名称"
+                      Click="DetailTitleArea_Click">
+                <Grid Background="Transparent">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Border Width="44" Height="58" CornerRadius="8" Background="{DynamicResource BgSoftBrush}"
+                          ClipToBounds="True" Margin="0,0,12,0">
+                    <Grid>
+                      <Path Data="{StaticResource IconBook}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform" Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <Image x:Name="DetailCoverImage" Stretch="UniformToFill"/>
+                    </Grid>
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                    <TextBlock x:Name="DetailTitleText" Text="漫画详情" FontSize="17" FontWeight="Bold"
+                               TextTrimming="CharacterEllipsis">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=DetailTitleArea}" Value="True">
+                              <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock x:Name="DetailSubText" Text="准备加载章节与下载项..." FontSize="12"
+                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </Grid>
+              </Button>
+
+              <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <ComboBox x:Name="DetailReadStatusCombo" Style="{StaticResource ModernComboBoxStyle}"
+                          Width="94" Margin="0,0,8,0" Visibility="Collapsed" SelectionChanged="DetailReadStatusCombo_SelectionChanged"
+                          ToolTip="设置阅读收藏状态">
+                  <ComboBoxItem Content="在看" Tag="reading"/>
+                  <ComboBoxItem Content="想看" Tag="wish"/>
+                  <ComboBoxItem Content="看过" Tag="read"/>
+                  <ComboBoxItem Content="搁置" Tag="onhold"/>
+                  <ComboBoxItem Content="抛弃" Tag="dropped"/>
+                </ComboBox>
+                <Button x:Name="DetailFavoriteBtn" Style="{StaticResource TonalPillButtonStyle}"
+                        Focusable="False" Margin="0,0,8,0" Click="DetailFavoriteBtn_Click">
+                  <StackPanel Orientation="Horizontal">
+                    <Path x:Name="DetailFavIconPath" Data="{StaticResource IconHeartOutline}" Fill="{DynamicResource AccentTextBrush}"
+                          Stretch="Uniform" Width="14" Height="14" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="DetailFavText" Text="收藏漫画" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource IconCircleButtonStyle}" Margin="0,0,4,0"
+                        Click="DetailOpenInEmbeddedBrowserBtn_Click" ToolTip="在内置浏览器中查看此漫画">
+                  <Path Data="{StaticResource IconBrowser}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="15" Height="15"/>
+                </Button>
+                <Button Style="{StaticResource IconCircleButtonStyle}"
+                        Click="DetailOpenSiteBtn_Click" ToolTip="在系统默认浏览器中打开原网页">
+                  <Path Data="{StaticResource IconLink}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="15" Height="15"/>
+                </Button>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <!-- Two-Column Workspace -->
+          <ScrollViewer x:Name="MainPageScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                        ScrollChanged="MainPageScroller_ScrollChanged" SizeChanged="MainPageScroller_SizeChanged">
+            <StackPanel x:Name="MainPageContent" Margin="22,16,22,28">
+              <Border x:Name="StatusBanner" Margin="0,0,0,14" Padding="14,10" CornerRadius="14" BorderThickness="1" Visibility="Collapsed"
+                      SizeChanged="StickyLayoutAnchor_SizeChanged">
+                <StackPanel Orientation="Horizontal">
+                  <Path x:Name="StatusIconPath" Data="{StaticResource IconShield}" Stretch="Uniform" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12.5"/>
+                </StackPanel>
+              </Border>
+
+              <Grid x:Name="WorkspaceGrid" SizeChanged="StickyLayoutAnchor_SizeChanged">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition x:Name="LeftWorkspaceColumn" Width="69*" MinWidth="420"/>
+                  <ColumnDefinition Width="14"/>
+                  <ColumnDefinition x:Name="RightOrganizerColumn" Width="31*" MinWidth="290" MaxWidth="900"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Workspace: Filter + Downloadable Chapters/Collections List -->
+                <StackPanel Grid.Column="0">
+                  <Border Style="{StaticResource CardBorderStyle}" Padding="16,14" Margin="0,0,0,14">
+                    <StackPanel>
+                      <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <Path Data="{StaticResource IconFilter}" Fill="{DynamicResource AccentBrush}" Stretch="Uniform" Width="14" Height="14" Margin="0,0,7,0"/>
+                          <TextBlock Text="合集 / 单话筛选" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                          <RadioButton x:Name="DetailTypeAllRadio" GroupName="DetailItemType" Style="{StaticResource PillTabRadioStyle}"
+                                       Tag="all" Content="全部" IsChecked="True" Padding="12,5" Margin="0,0,6,0" Checked="DetailFilter_Changed"/>
+                          <RadioButton x:Name="DetailTypeCollectionRadio" GroupName="DetailItemType" Style="{StaticResource PillTabRadioStyle}"
+                                       Tag="合集" Content="仅合集" Padding="12,5" Margin="0,0,6,0" Checked="DetailFilter_Changed"/>
+                          <RadioButton x:Name="DetailTypeSingleRadio" GroupName="DetailItemType" Style="{StaticResource PillTabRadioStyle}"
+                                       Tag="单话" Content="仅单话" Padding="12,5" Margin="0,0,6,0" Checked="DetailFilter_Changed"/>
+                          <RadioButton x:Name="DetailTypeUndownloadedRadio" GroupName="DetailItemType" Style="{StaticResource PillTabRadioStyle}"
+                                       Tag="undownloaded" Content="未下载" Padding="12,5" Checked="DetailFilter_Changed"/>
+                        </WrapPanel>
+                      </Grid>
+
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="12"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                          <TextBlock Text="包含关键词 (空格分隔)" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,5"/>
+                          <TextBox x:Name="IncludeKwBox" Style="{StaticResource ModernTextBoxStyle}" FontSize="13" Padding="10,7"
+                                   Tag="例如：合集 第10话" TextChanged="KeywordBox_TextChanged"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                          <TextBlock Text="排除关键词 (空格分隔)" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,5"/>
+                          <TextBox x:Name="ExcludeKwBox" Style="{StaticResource ModernTextBoxStyle}" FontSize="13" Padding="10,7"
+                                   Tag="例如：生肉 预告" TextChanged="KeywordBox_TextChanged"/>
+                        </StackPanel>
+                      </Grid>
+                    </StackPanel>
+                  </Border>
+
+                  <!-- Chapters / Collections Card -->
+                  <Border Style="{StaticResource CardBorderStyle}" Padding="16,14">
+                    <Grid>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                      </Grid.RowDefinitions>
+
+                      <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="ResultSummaryText" Text="可下载列表" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="SortCombo" Grid.Column="1" Style="{StaticResource ModernComboBoxStyle}" Width="168" SelectedIndex="0" SelectionChanged="SortCombo_SelectionChanged">
+                          <ComboBoxItem Content="按话数升序 (1 -> N)" Tag="ep-asc"/>
+                          <ComboBoxItem Content="按话数降序 (N -> 1)" Tag="ep-desc"/>
+                          <ComboBoxItem Content="最新发布优先" Tag="date-desc"/>
+                          <ComboBoxItem Content="原始页面顺序" Tag="orig"/>
+                        </ComboBox>
+                      </Grid>
+
+                      <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrushTheme}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <WrapPanel>
+                            <Button Style="{StaticResource SmallActionButtonStyle}" Content="全选筛选结果" Click="SelectAllBtn_Click" Margin="0,0,6,4"/>
+                            <Button Style="{StaticResource SmallActionButtonStyle}" Content="仅选未下载" Click="SelectUndownloadedBtn_Click" Margin="0,0,6,4"/>
+                            <Button Style="{StaticResource SmallActionButtonStyle}" Content="反选" Click="InvertSelBtn_Click" Margin="0,0,6,4"/>
+                            <Button Style="{StaticResource SmallActionButtonStyle}" Content="清空已选" Click="ClearSelBtn_Click" Margin="0,0,6,4"/>
+                            <Button Style="{StaticResource TonalPillButtonStyle}" Click="AddCheckedToQueueBtn_Click" Margin="0,0,0,4" Padding="11,5">
+                              <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconPlus}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="11" Height="11" Margin="0,0,5,0"/>
+                                <TextBlock Text="将已勾选加入浏览器下载队列" FontSize="12"/>
+                              </StackPanel>
+                            </Button>
+                          </WrapPanel>
+                          <TextBlock x:Name="SelectionHintText" Grid.Column="1" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                        </Grid>
+                      </Border>
+
+                      <!-- Multi-page chapter loader (only visible if >1 chapter pages exist; strictly on-demand) -->
+                      <Border x:Name="ChapterPagesBar" Grid.Row="2" Background="{DynamicResource BgSoftBrush}" BorderBrush="{DynamicResource BorderBrushTheme}"
+                              BorderThickness="1" CornerRadius="12" Padding="12,8" Margin="0,0,0,10" Visibility="Collapsed">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <TextBlock x:Name="ChapterPagesInfoText" Text="章节列表分页：已加载第 1 / 1 页" FontSize="12"
+                                     VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                          <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button x:Name="LoadNextChapterPageBtn" Style="{StaticResource SmallActionButtonStyle}"
+                                    Content="加载下一页章节" Click="LoadNextChapterPageBtn_Click" Margin="0,0,6,0"/>
+                            <Button x:Name="LoadAllChapterPagesBtn" Style="{StaticResource TonalPillButtonStyle}"
+                                    Content="低频依次加载剩余页" Padding="10,4" FontSize="12" Click="LoadAllChapterPagesBtn_Click"/>
+                            <Button x:Name="CancelChapterScanBtn" Style="{StaticResource SmallActionButtonStyle}"
+                                    Content="停止扫描" Padding="10,4" FontSize="12" Margin="6,0,0,0"
+                                    Visibility="Collapsed" Click="CancelChapterScanBtn_Click"/>
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+
+                      <Grid Grid.Row="3" MinHeight="220">
+                        <ItemsControl x:Name="DetailItemsList" AlternationCount="2">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                              <Border BorderThickness="1" CornerRadius="12" Padding="12,9" Margin="0,0,0,6">
+                                <Border.Style>
+                                  <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource RowEvenBrush}"/>
+                                    <Setter Property="BorderBrush" Value="{DynamicResource RowEvenBorderBrush}"/>
+                                    <Style.Triggers>
+                                      <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ContentPresenter}, Path=(ItemsControl.AlternationIndex)}" Value="1">
+                                        <Setter Property="Background" Value="{DynamicResource RowOddBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource RowOddBorderBrush}"/>
+                                      </DataTrigger>
+                                      <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                          <Condition Binding="{Binding IsChecked}" Value="True"/>
+                                          <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType=ContentPresenter}, Path=(ItemsControl.AlternationIndex)}" Value="0"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Background" Value="{DynamicResource RowSelectedEvenBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource RowSelectedEvenBorderBrush}"/>
+                                      </MultiDataTrigger>
+                                      <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                          <Condition Binding="{Binding IsChecked}" Value="True"/>
+                                          <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType=ContentPresenter}, Path=(ItemsControl.AlternationIndex)}" Value="1"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Background" Value="{DynamicResource RowSelectedOddBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource RowSelectedOddBorderBrush}"/>
+                                      </MultiDataTrigger>
+                                    </Style.Triggers>
+                                  </Style>
+                                </Border.Style>
+                                <Grid>
+                                  <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                  </Grid.ColumnDefinitions>
+                                  <CheckBox Grid.Column="0" Style="{StaticResource ModernCheckBoxStyle}"
+                                            IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                            VerticalAlignment="Center" Margin="0,0,10,0"
+                                            Checked="DetailItemCheck_Changed" Unchecked="DetailItemCheck_Changed"/>
+                                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/>
+                                    <WrapPanel Margin="0,4,0,0">
+                                      <Border CornerRadius="6" Padding="7,1" Margin="0,0,6,0">
+                                        <Border.Style>
+                                          <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                            <Style.Triggers>
+                                              <DataTrigger Binding="{Binding IsCollection}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource PurpleSoftBrush}"/>
+                                              </DataTrigger>
+                                            </Style.Triggers>
+                                          </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding ItemType}" FontSize="11" FontWeight="SemiBold">
+                                          <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                              <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                                              <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsCollection}" Value="True">
+                                                  <Setter Property="Foreground" Value="{DynamicResource PurpleBrush}"/>
+                                                </DataTrigger>
+                                              </Style.Triggers>
+                                            </Style>
+                                          </TextBlock.Style>
+                                        </TextBlock>
+                                      </Border>
+                                      <TextBlock Text="{Binding UploadDate}" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}"
+                                                 VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                      <Border Background="{DynamicResource GreenSoftBrush}" CornerRadius="6" Padding="7,1"
+                                              Visibility="{Binding IsDownloaded, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="已下载" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource GreenBrush}"/>
+                                      </Border>
+                                    </WrapPanel>
+                                  </StackPanel>
+                                  <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource SmallActionButtonStyle}" Content="加入队列"
+                                            Tag="{Binding}" Click="AddSingleToQueueBtn_Click" Margin="0,0,6,0"/>
+                                    <Button Style="{StaticResource TonalPillButtonStyle}" Content="浏览器下载"
+                                            Tag="{Binding}" Click="DownloadSingleNowBtn_Click" Padding="11,5" FontSize="12"/>
+                                  </StackPanel>
+                                </Grid>
+                              </Border>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <StackPanel x:Name="EmptyStatePanel" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,28" Visibility="Collapsed">
+                          <Border Width="64" Height="64" CornerRadius="22" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center" Margin="0,0,0,12">
+                            <Path Data="{StaticResource IconInbox}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="28" Height="28"/>
+                          </Border>
+                          <TextBlock x:Name="EmptyTitleText" Text="准备就绪" FontSize="15.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                          <TextBlock x:Name="EmptyDescText" Text="正在获取漫画章节与下载项..." FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420"/>
+                        </StackPanel>
+                      </Grid>
+                    </Grid>
+                  </Border>
+                </StackPanel>
+
+                <GridSplitter Grid.Column="1" Width="14" HorizontalAlignment="Stretch" Background="Transparent" ShowsPreview="True"/>
+
+                <!-- Right Sticky Panel: Download Location + Browser Download Queue -->
+                <ScrollViewer x:Name="RightStickyHost"
+                              Grid.Column="2"
+                              VerticalAlignment="Top"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              SizeChanged="StickyLayoutAnchor_SizeChanged"
+                              PreviewMouseWheel="RightStickyHost_PreviewMouseWheel">
+                  <ScrollViewer.RenderTransform>
+                    <TranslateTransform x:Name="RightStickyTransform" Y="0"/>
+                  </ScrollViewer.RenderTransform>
+                  <StackPanel x:Name="RightStickyPanel">
+                    <!-- Card 1: Save Path & Anti-Risk-Control Status -->
+                    <Border Style="{StaticResource CardBorderStyle}" Padding="16" Margin="0,0,0,14">
+                      <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                          <Path Data="{StaticResource IconFolder}" Fill="{DynamicResource AccentBrush}" Stretch="Uniform" Width="15" Height="15" Margin="0,0,7,0"/>
+                          <TextBlock Text="下载保存位置" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <TextBlock Text="当前漫画下载配置" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4"/>
+                        <Grid Margin="0,0,0,8">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="6"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <ComboBox x:Name="DetailPresetCombo" Grid.Column="0" Style="{StaticResource ModernComboBoxStyle}"
+                                    SelectionChanged="DetailPresetCombo_SelectionChanged"
+                                    ToolTip="选择该漫画专属或通用的下载保存配置">
+                            <ComboBox.ItemTemplate>
+                              <DataTemplate>
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                              </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                          </ComboBox>
+                          <Button x:Name="DetailToggleNewPresetBtn" Grid.Column="2" Style="{StaticResource SmallActionButtonStyle}"
+                                  Content="新建配置" Padding="10,6" Click="DetailToggleNewPresetBtn_Click"/>
+                        </Grid>
+
+                        <!-- Collapsible inline preset creator in Detail -->
+                        <Border x:Name="DetailNewPresetPanel" Background="{DynamicResource BgSoftBrush}" BorderBrush="{DynamicResource AccentBorderBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,10" Visibility="Collapsed">
+                          <StackPanel>
+                            <TextBlock Text="配置名称（默认当前漫画名）" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="DetailNewPresetNameBox" Style="{StaticResource ModernTextBoxStyle}" FontSize="12.5" Padding="8,6" Margin="0,0,0,8"/>
+                            <TextBlock Text="保存文件夹路径" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4"/>
+                            <Grid Margin="0,0,0,8">
+                              <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="Auto"/>
+                              </Grid.ColumnDefinitions>
+                              <TextBox x:Name="DetailNewPresetDirBox" Style="{StaticResource ModernTextBoxStyle}" FontSize="12" Padding="8,6"/>
+                              <Button Grid.Column="2" Style="{StaticResource SmallActionButtonStyle}" Content="浏览" Padding="9,6" Click="DetailBrowseNewPresetDirBtn_Click"/>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                              <Button Style="{StaticResource SmallActionButtonStyle}" Content="取消" Padding="10,5" Margin="0,0,6,0" Click="DetailCancelNewPresetBtn_Click"/>
+                              <Button Style="{StaticResource TonalPillButtonStyle}" Content="保存并选用" Padding="11,5" FontSize="12" Click="DetailSaveNewPresetBtn_Click"/>
+                            </StackPanel>
+                          </StackPanel>
+                        </Border>
+
+                        <Border Background="{DynamicResource BgSoftBrush}" BorderBrush="{DynamicResource BorderBrushTheme}"
+                                BorderThickness="1" CornerRadius="10" Padding="10,7" Margin="0,0,0,10">
+                          <TextBlock x:Name="DetailSaveDirText" Text="" FontSize="12" Foreground="{DynamicResource TextBrush}"
+                                     TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                        </Border>
+                        <Grid Margin="0,0,0,10">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                          </Grid.ColumnDefinitions>
+                          <Button Grid.Column="0" Style="{StaticResource SecondaryButtonStyle}" Content="更改默认位置..." Padding="10,6" Click="ChangeDownloadDirBtn_Click"/>
+                          <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}" Content="打开目录" Padding="10,6" Click="OpenDownloadDirBtn_Click"/>
+                        </Grid>
+                        <CheckBox x:Name="DetailSubfolderCheck" Style="{StaticResource ModernCheckBoxStyle}"
+                                  Content="按漫画名称自动创建子文件夹" Checked="DetailSubfolderCheck_Changed" Unchecked="DetailSubfolderCheck_Changed"
+                                  Margin="0,0,0,10"/>
+                        <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Padding="10,7">
+                          <TextBlock x:Name="DetailRatePolicyText" Text="防风控: 单线程模拟点击 · 自动随机延时" FontSize="11.5"
+                                     Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap"/>
+                        </Border>
+                      </StackPanel>
+                    </Border>
+
+                    <!-- Card 2: Browser Download Queue -->
+                    <Border Style="{StaticResource CardBorderStyle}" Padding="16">
+                      <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconDownload}" Fill="{DynamicResource AccentBrush}" Stretch="Uniform" Width="15" Height="15" Margin="0,0,7,0"/>
+                            <TextBlock Text="浏览器下载队列" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                          </StackPanel>
+                          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1" CornerRadius="99" Padding="9,2" Margin="0,0,6,0">
+                              <TextBlock x:Name="QueueCountText" Text="共 0 项" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                            </Border>
+                            <Button Style="{StaticResource SmallActionButtonStyle}" Content="显示浏览器" Click="OpenBrowserWindowBtn_Click" Padding="9,4" FontSize="11.5"/>
+                          </StackPanel>
+                        </Grid>
+
+                        <WrapPanel Margin="0,0,0,10">
+                          <Button Style="{StaticResource SmallActionButtonStyle}" Content="全选" Click="QueueSelectAllBtn_Click" Margin="0,0,6,4" Padding="9,4" FontSize="11.5"/>
+                          <Button Style="{StaticResource SmallActionButtonStyle}" Content="反选" Click="QueueInvertSelBtn_Click" Margin="0,0,6,4" Padding="9,4" FontSize="11.5"/>
+                          <Button Style="{StaticResource SmallActionButtonStyle}" Content="移除已选" Click="QueueRemoveSelectedBtn_Click" Margin="0,0,6,4" Padding="9,4" FontSize="11.5"/>
+                          <Button Style="{StaticResource SmallActionButtonStyle}" Content="清空队列" Click="QueueClearBtn_Click" Margin="0,0,0,4" Padding="9,4" FontSize="11.5"/>
+                        </WrapPanel>
+
+                        <Border x:Name="DownloadQueueBox" Background="{DynamicResource BgSoftBrush}" BorderBrush="{DynamicResource BorderBrushTheme}" BorderThickness="1" CornerRadius="14" MinHeight="120" MaxHeight="260" Margin="0,0,0,12">
+                          <Grid>
+                            <ScrollViewer x:Name="DownloadQueueScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                              <ItemsControl x:Name="DownloadQueueList" Margin="6" AlternationCount="2">
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate>
+                                    <Border BorderThickness="1" CornerRadius="10" Padding="8,6" Margin="0,0,0,5">
+                                      <Border.Style>
+                                        <Style TargetType="Border">
+                                          <Setter Property="Background" Value="{DynamicResource RowEvenBrush}"/>
+                                          <Setter Property="BorderBrush" Value="{DynamicResource RowEvenBorderBrush}"/>
+                                          <Style.Triggers>
+                                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ContentPresenter}, Path=(ItemsControl.AlternationIndex)}" Value="1">
+                                              <Setter Property="Background" Value="{DynamicResource RowOddBrush}"/>
+                                              <Setter Property="BorderBrush" Value="{DynamicResource RowOddBorderBrush}"/>
+                                            </DataTrigger>
+                                            <MultiDataTrigger>
+                                              <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsChecked}" Value="True"/>
+                                                <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType=ContentPresenter}, Path=(ItemsControl.AlternationIndex)}" Value="0"/>
+                                              </MultiDataTrigger.Conditions>
+                                              <Setter Property="Background" Value="{DynamicResource RowSelectedEvenBrush}"/>
+                                              <Setter Property="BorderBrush" Value="{DynamicResource RowSelectedEvenBorderBrush}"/>
+                                            </MultiDataTrigger>
+                                            <MultiDataTrigger>
+                                              <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsChecked}" Value="True"/>
+                                                <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType=ContentPresenter}, Path=(ItemsControl.AlternationIndex)}" Value="1"/>
+                                              </MultiDataTrigger.Conditions>
+                                              <Setter Property="Background" Value="{DynamicResource RowSelectedOddBrush}"/>
+                                              <Setter Property="BorderBrush" Value="{DynamicResource RowSelectedOddBorderBrush}"/>
+                                            </MultiDataTrigger>
+                                          </Style.Triggers>
+                                        </Style>
+                                      </Border.Style>
+                                      <Grid>
+                                        <Grid.ColumnDefinitions>
+                                          <ColumnDefinition Width="Auto"/>
+                                          <ColumnDefinition Width="*"/>
+                                          <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox Grid.Column="0" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                  VerticalAlignment="Top" Margin="0,2,8,0" Checked="QueueItemCheck_Changed" Unchecked="QueueItemCheck_Changed"/>
+                                        <StackPanel Grid.Column="1" Margin="0,0,6,0">
+                                          <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextBrush}"
+                                                     TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+                                          <WrapPanel Margin="0,4,0,0">
+                                            <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="6" Padding="6,1" Margin="0,0,5,0">
+                                              <TextBlock Text="{Binding ItemType}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding SizeDisplay}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBlock Text="{Binding Status}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BlueBrush}"
+                                                       VerticalAlignment="Center" ToolTip="{Binding StatusDetail}"/>
+                                          </WrapPanel>
+                                          <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding Progress}"
+                                                       Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}"
+                                                       Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource BgSoftBrush}"
+                                                       BorderThickness="0" Margin="0,5,0,0"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Click="RemoveQueueItemBtn_Click" Tag="{Binding Id}" Width="22" Height="22"
+                                                Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="从队列移除" VerticalAlignment="Top">
+                                          <Path Data="{StaticResource IconClose}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform" Width="10" Height="10"/>
+                                        </Button>
+                                      </Grid>
+                                    </Border>
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                            </ScrollViewer>
+
+                            <TextBlock x:Name="QueueEmptyText" Text="在左侧勾选合集或单话并加入队列，点击下方按钮后将由内置浏览器逐个模拟点击下载并保存至指定位置"
+                                       FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"
+                                       TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16"/>
+                          </Grid>
+                        </Border>
+
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <Button x:Name="StartBrowserDownloadBtn" Grid.Column="0" Style="{StaticResource PrimaryButtonStyle}" Click="StartBrowserDownloadBtn_Click" Padding="12,10">
+                            <StackPanel Orientation="Horizontal">
+                              <Path Data="{StaticResource IconDownload}" Fill="{DynamicResource AccentTextOnFillBrush}" Stretch="Uniform" Width="15" Height="15" Margin="0,0,7,0"/>
+                              <TextBlock x:Name="StartBrowserDownloadBtnText" Text="开始通过浏览器下载 (0)"/>
+                            </StackPanel>
+                          </Button>
+                          <Button x:Name="CancelDownloadBtn" Grid.Column="1" Style="{StaticResource SecondaryButtonStyle}" Content="停止" Click="CancelDownloadBtn_Click"
+                                  Visibility="Collapsed" Margin="8,0,0,0" Padding="12,10"/>
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                </ScrollViewer>
+              </Grid>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+
+        <!-- ==================== PAGE D: FAVORITES (漫画收藏 · 纯本地读取 0 请求) ==================== -->
+        <Grid x:Name="FavoritesPageRoot" Visibility="Collapsed" Opacity="0">
+          <Grid.RenderTransform>
+            <TranslateTransform x:Name="FavoritesPageTransform" X="0" Y="0"/>
+          </Grid.RenderTransform>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <StackPanel Grid.Row="0" Margin="26,20,26,12">
+            <Grid>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="漫画收藏" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+              </StackPanel>
+              <Button x:Name="FavoritesAddByUrlBtn" Style="{StaticResource TonalPillButtonStyle}"
+                      HorizontalAlignment="Right" Margin="0,0,122,0" Click="FavoritesAddByUrlBtn_Click"
+                      ToolTip="输入漫画链接或 AID 手动添加收藏">
+                <StackPanel Orientation="Horizontal">
+                  <Path Data="{StaticResource IconPlus}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="13" Height="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="单本链接导入" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+            </Grid>
+
+            <!-- Inline Quick Import Box (Collapsed by default) -->
+            <Border x:Name="FavoritesImportBoxBorder" Style="{StaticResource CardBorderStyle}" Padding="14,12" Margin="0,12,0,0" Visibility="Collapsed">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="FavoritesImportInputBox" Style="{StaticResource ModernTextBoxStyle}"
+                         Tag="输入漫画链接或数字 AID（例如：https://www.wnacg.com/photos-index-aid-123456.html 或 123456）"
+                         Margin="0,0,10,0"/>
+                <Button Grid.Column="1" Style="{StaticResource PrimaryButtonStyle}" Content="获取并收藏" Click="FavoritesImportConfirmBtn_Click" Margin="0,0,8,0"/>
+                <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}" Content="取消" Click="FavoritesImportCancelBtn_Click"/>
+              </Grid>
+            </Border>
+
+            <!-- Status Category Pills + Count -->
+            <Grid Margin="0,14,0,10">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <WrapPanel VerticalAlignment="Center">
+                <RadioButton x:Name="FavCatAllRadio" GroupName="FavCat" Style="{StaticResource PillTabRadioStyle}"
+                             Tag="all" Content="全部" IsChecked="True" Margin="0,0,6,0" Checked="FavCategoryTab_Checked"/>
+                <RadioButton x:Name="FavCatReadingRadio" GroupName="FavCat" Style="{StaticResource PillTabRadioStyle}"
+                             Tag="reading" Content="在看" Margin="0,0,6,0" Checked="FavCategoryTab_Checked"/>
+                <RadioButton x:Name="FavCatWishRadio" GroupName="FavCat" Style="{StaticResource PillTabRadioStyle}"
+                             Tag="wish" Content="想看" Margin="0,0,6,0" Checked="FavCategoryTab_Checked"/>
+                <RadioButton x:Name="FavCatReadRadio" GroupName="FavCat" Style="{StaticResource PillTabRadioStyle}"
+                             Tag="read" Content="看过" Margin="0,0,6,0" Checked="FavCategoryTab_Checked"/>
+                <RadioButton x:Name="FavCatOnHoldRadio" GroupName="FavCat" Style="{StaticResource PillTabRadioStyle}"
+                             Tag="onhold" Content="搁置" Margin="0,0,6,0" Checked="FavCategoryTab_Checked"/>
+                <RadioButton x:Name="FavCatDroppedRadio" GroupName="FavCat" Style="{StaticResource PillTabRadioStyle}"
+                             Tag="dropped" Content="抛弃" Checked="FavCategoryTab_Checked"/>
+              </WrapPanel>
+              <TextBlock x:Name="FavoritesCountText" Grid.Column="1" Text="0 部" FontSize="12.5"
+                         Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+            </Grid>
+
+            <!-- Pill Filter + Sort + Grid/List -->
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <Grid Width="290" Height="38" HorizontalAlignment="Left">
+                <TextBox x:Name="FavoritesFilterBox" Style="{StaticResource SearchPillTextBoxStyle}"
+                         Padding="38,6,14,6" FontSize="13" TextChanged="FavoritesFilterBox_TextChanged"/>
+                <Path Data="{StaticResource IconSearch}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform"
+                      Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False"/>
+                <TextBlock x:Name="FavoritesFilterPlaceholder" Text="筛选收藏漫画名..." Foreground="{DynamicResource TextMutedBrush}"
+                           IsHitTestVisible="False" VerticalAlignment="Center" Margin="38,0,14,0" FontSize="12.5" Opacity="0.8"/>
+              </Grid>
+
+              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="FavoritesSortBtn" Style="{StaticResource SecondaryButtonStyle}"
+                        Background="Transparent" BorderThickness="0" Padding="12,6" Margin="0,0,8,0"
+                        Click="FavoritesSortBtn_Click" ToolTip="切换排序方式">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource IconSort}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="14" Height="14" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="FavoritesSortLabel" Text="最近收藏" FontSize="13" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <RadioButton x:Name="FavViewGridRadio" GroupName="FavViewMode" Style="{StaticResource SegmentedToggleLeftStyle}"
+                               Tag="grid" IsChecked="True" Margin="0,0,2,0" Checked="FavViewMode_Checked" ToolTip="海报网格视图">
+                    <Path Data="{StaticResource IconGrid}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                          Stretch="Uniform" Width="14" Height="14"/>
+                  </RadioButton>
+                  <RadioButton x:Name="FavViewListRadio" GroupName="FavViewMode" Style="{StaticResource SegmentedToggleRightStyle}"
+                               Tag="list" Checked="FavViewMode_Checked" ToolTip="列表详情视图">
+                    <Path Data="{StaticResource IconList}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                          Stretch="Uniform" Width="14" Height="14"/>
+                  </RadioButton>
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+
+          <ScrollViewer x:Name="FavoritesPageScroller" Grid.Row="1" Focusable="False" VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled" ScrollChanged="PageScroller_ScrollChanged">
+            <StackPanel Margin="26,6,26,28">
+              <StackPanel x:Name="FavoritesEmptyPanel" HorizontalAlignment="Center" Margin="0,84,0,40" Visibility="Collapsed">
+                <Border Width="76" Height="76" CornerRadius="26" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center" Margin="0,0,0,16">
+                  <Path Data="{StaticResource IconBook}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="32" Height="32"/>
+                </Border>
+                <TextBlock x:Name="FavoritesEmptyTitle" Text="还没有收藏的漫画" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                <TextBlock x:Name="FavoritesEmptyDesc" Text="可在「推荐」或「搜索」结果中点击海报右上角红心收藏漫画" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
+              </StackPanel>
+
+              <ItemsControl x:Name="FavoritesCardsList" Margin="0,0,-18,0" ItemTemplate="{StaticResource PosterGridCardTemplate}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal"/>
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+              </ItemsControl>
+
+              <ItemsControl x:Name="FavoritesListItems" Visibility="Collapsed">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderBrushTheme}"
+                            BorderThickness="1" CornerRadius="16" Padding="12" Margin="0,0,0,10">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto"/>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Click="PosterCard_Click" Tag="{Binding}" Template="{StaticResource FlatTransparentButtonTemplate}" Cursor="Hand">
+                          <Border Width="58" Height="78" CornerRadius="10" Background="{DynamicResource BgSoftBrush}" ClipToBounds="True" Margin="0,0,14,0">
+                            <Grid>
+                              <Path Data="{StaticResource IconBook}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform" Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              <Image Source="{Binding CoverImage}" Stretch="UniformToFill"/>
+                            </Grid>
+                          </Border>
+                        </Button>
+                        <Button Grid.Column="1" Click="PosterCard_Click" Tag="{Binding}" Template="{StaticResource FlatTransparentButtonTemplate}"
+                                Cursor="Hand" HorizontalContentAlignment="Left" VerticalContentAlignment="Center">
+                          <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                              <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="8" Padding="8,2" Margin="0,0,8,0">
+                                <TextBlock Text="{Binding ReadStatusLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                              </Border>
+                              <TextBlock Text="{Binding CategoryName}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                              <TextBlock Text="{Binding InfoText}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                          </StackPanel>
+                        </Button>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                          <Button Style="{StaticResource TonalPillButtonStyle}" Content="查看下载" Tag="{Binding}" Click="PosterCard_Click" Padding="12,6" Margin="0,0,8,0"/>
+                          <Button Style="{StaticResource IconCircleButtonStyle}" Tag="{Binding}" Click="ToggleFavoriteBtn_Click" ToolTip="移出收藏">
+                            <Path Data="{StaticResource IconHeartFilled}" Fill="#FB7185" Stretch="Uniform" Width="16" Height="16"/>
+                          </Button>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+
+        <!-- ==================== PAGE E: SETTINGS (Kazumi Bento Dashboard + Inline Sub-Panels) ==================== -->
+        <Grid x:Name="SettingsPageRoot" Visibility="Collapsed" Opacity="0">
+          <Grid.RenderTransform>
+            <TranslateTransform x:Name="SettingsPageTransform" X="0" Y="0"/>
+          </Grid.RenderTransform>
+
+          <ScrollViewer x:Name="SettingsPageScroller" Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid>
+              <!-- Sub-view 0: Bento Hub -->
+              <StackPanel x:Name="SettingsBentoHome" Margin="28,22,28,32">
+                <Grid>
+                  <TextBlock Text="设置" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                  <Button Style="{StaticResource TonalPillButtonStyle}" HorizontalAlignment="Right" Margin="0,0,122,0" Click="TestInlineConnectionBtn_Click">
+                    <StackPanel Orientation="Horizontal">
+                      <Path Data="{StaticResource IconSliders}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="13" Height="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                      <TextBlock Text="测试站点连接" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                </Grid>
+
+                <!-- Hero Brand & Stats Row -->
+                <Grid Margin="0,18,0,22">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.45*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="1*"/>
+                  </Grid.ColumnDefinitions>
+
+                  <Grid Grid.Column="0" VerticalAlignment="Center" Margin="6,0,8,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="韩漫下载助手" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                      <TextBlock Text="Wnacg Manga Studio · 真实浏览器防风控与收藏下载工具" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Border Grid.Column="1" Width="56" Height="56" CornerRadius="16" Background="Transparent" Margin="14,0,0,0" VerticalAlignment="Center" ClipToBounds="True">
+                      <Image Source="Assets/app.ico" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    </Border>
+                  </Grid>
+
+                  <Border Grid.Column="2" Grid.ColumnSpan="3" Background="{DynamicResource StatsCardBgBrush}"
+                          CornerRadius="44" Padding="28,18" MinHeight="116" VerticalAlignment="Center">
+                    <Grid>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.Row="0" Text="工作区统计" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}"
+                                 HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                      <Grid Grid.Row="1" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="Auto"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <TextBlock x:Name="SettingsFavCountText" Text="0" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center"/>
+                          <TextBlock Text="已收藏漫画" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Path Grid.Column="1" Data="{StaticResource IconSparkle}" Fill="{DynamicResource AccentBrush}"
+                              Stretch="Uniform" Width="20" Height="20" Margin="12,0,12,4" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <TextBlock x:Name="SettingsQueueCountText" Text="0" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center"/>
+                          <TextBlock Text="下载队列" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                        </StackPanel>
+                      </Grid>
+                    </Grid>
+                  </Border>
+                </Grid>
+
+                <!-- Bento Row 1 -->
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.45*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="1*"/>
+                  </Grid.ColumnDefinitions>
+
+                  <!-- Hero Card: Account & Anti-Risk-Control -->
+                  <Button Grid.Column="0" Style="{StaticResource BentoCardButtonStyle}" Click="OpenSettingsAccountBtn_Click">
+                    <Border Background="{DynamicResource HeroCardBgBrush}" CornerRadius="24,48,24,24" Padding="24,22" MinHeight="156">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid>
+                          <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                          </Grid.RowDefinitions>
+                          <StackPanel Grid.Row="0">
+                            <TextBlock Text="账号登录与防风控" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource HeroCardFgBrush}"/>
+                            <TextBlock x:Name="SettingsAccountSummaryText" Text="配置账号密码、滑块验证与请求延时节奏" FontSize="12.5"
+                                       Foreground="{DynamicResource HeroCardSubFgBrush}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                          </StackPanel>
+                          <Border Grid.Row="1" Background="#FFFFFF" CornerRadius="16" Width="46" Height="30" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,20,0,0">
+                            <Path Data="{StaticResource IconArrowRight}" Fill="{DynamicResource HeroCardBadgeFgBrush}" Stretch="Uniform" Width="14" Height="14"/>
+                          </Border>
+                        </Grid>
+                        <Border x:Name="SettingsAccountHeroIconBadge" Grid.Column="1" Width="76" Height="76" CornerRadius="26" Background="{DynamicResource HeroCardBadgeBgBrush}"
+                                VerticalAlignment="Center" Margin="14,0,0,0">
+                          <Path x:Name="SettingsAccountHeroIconPath" Data="{StaticResource IconShield}" Fill="{DynamicResource HeroCardBadgeFgBrush}" Stretch="Uniform" Width="34" Height="34"/>
+                        </Border>
+                      </Grid>
+                    </Border>
+                  </Button>
+
+                  <!-- Download Directory Card -->
+                  <Button Grid.Column="2" Style="{StaticResource BentoCardButtonStyle}" Click="OpenSettingsDownloadDirBtn_Click">
+                    <Border CornerRadius="24" Padding="22,20" MinHeight="156">
+                      <Border.Style>
+                        <Style TargetType="Border">
+                          <Setter Property="Background" Value="{DynamicResource BentoGreenBgBrush}"/>
+                          <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                              <Setter Property="Background" Value="{DynamicResource BentoGreenHoverBrush}"/>
+                            </Trigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Border.Style>
+                      <Grid>
+                        <Grid.RowDefinitions>
+                          <RowDefinition Height="Auto"/>
+                          <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                          <Path Data="{StaticResource IconFolder}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="22" Height="22" HorizontalAlignment="Left"/>
+                          <Path Data="{StaticResource IconArrowRight}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="14" Height="14" HorizontalAlignment="Right" Opacity="0.7"/>
+                        </Grid>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Bottom" Margin="0,20,0,0">
+                          <TextBlock Text="下载保存位置" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                          <TextBlock x:Name="SettingsDownloadDirSummaryText" Text="更改漫画默认下载文件夹" FontSize="12"
+                                     Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </Button>
+
+                  <!-- Queue & Session Log Card -->
+                  <Button Grid.Column="4" Style="{StaticResource BentoCardButtonStyle}" Click="OpenSettingsQueueLogBtn_Click">
+                    <Border CornerRadius="24" Padding="22,20" MinHeight="156">
+                      <Border.Style>
+                        <Style TargetType="Border">
+                          <Setter Property="Background" Value="{DynamicResource BentoBlueBgBrush}"/>
+                          <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                              <Setter Property="Background" Value="{DynamicResource BentoBlueHoverBrush}"/>
+                            </Trigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Border.Style>
+                      <Grid>
+                        <Grid.RowDefinitions>
+                          <RowDefinition Height="Auto"/>
+                          <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                          <Path Data="{StaticResource IconDownload}" Fill="{DynamicResource BentoBlueFgBrush}" Stretch="Uniform" Width="21" Height="21" HorizontalAlignment="Left"/>
+                          <Path Data="{StaticResource IconArrowRight}" Fill="{DynamicResource BentoBlueFgBrush}" Stretch="Uniform" Width="14" Height="14" HorizontalAlignment="Right" Opacity="0.7"/>
+                        </Grid>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Bottom" Margin="0,20,0,0">
+                          <TextBlock Text="下载队列与日志" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource BentoBlueFgBrush}"/>
+                          <TextBlock x:Name="SettingsQueueSummaryText" Text="查看队列任务与风控运行日志" FontSize="12"
+                                     Foreground="{DynamicResource BentoBlueFgBrush}" Opacity="0.78" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </Button>
+                </Grid>
+
+                <!-- Bento Row 2 -->
+                <Grid Margin="0,16,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.45*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="1*"/>
+                  </Grid.ColumnDefinitions>
+
+                  <!-- Preferences Tile Container -->
+                  <Border Grid.Column="0" Background="{DynamicResource BentoSoftCardBgBrush}" CornerRadius="24" Padding="18,16" MinHeight="146">
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="偏好设置" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="2,0,0,12"/>
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="8"/>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="8"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Button Grid.Column="0" Style="{StaticResource BentoCardButtonStyle}" Click="ThemeToggleBtn_Click">
+                          <Border CornerRadius="16" Padding="10,20">
+                            <Border.Style>
+                              <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource BentoGreenBgBrush}"/>
+                                <Style.Triggers>
+                                  <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource BentoGreenHoverBrush}"/>
+                                  </Trigger>
+                                </Style.Triggers>
+                              </Style>
+                            </Border.Style>
+                            <StackPanel HorizontalAlignment="Center">
+                              <Path x:Name="SettingsThemeIconPath" Data="{StaticResource IconSun}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="20" Height="20" Margin="0,0,0,8"/>
+                              <TextBlock x:Name="SettingsThemeLabel" Text="浅色模式" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                          </Border>
+                        </Button>
+
+                        <Button Grid.Column="2" Style="{StaticResource BentoCardButtonStyle}" Click="OpenSettingsNetworkBtn_Click">
+                          <Border CornerRadius="16" Padding="10,20">
+                            <Border.Style>
+                              <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource BentoGreenBgBrush}"/>
+                                <Style.Triggers>
+                                  <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource BentoGreenHoverBrush}"/>
+                                  </Trigger>
+                                </Style.Triggers>
+                              </Style>
+                            </Border.Style>
+                            <StackPanel HorizontalAlignment="Center">
+                              <Path Data="{StaticResource IconNetwork}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="20" Height="20" Margin="0,0,0,8"/>
+                              <TextBlock Text="网络与镜像" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                          </Border>
+                        </Button>
+
+                        <Button Grid.Column="4" Style="{StaticResource BentoCardButtonStyle}" Click="OpenDataDirBtn_Click">
+                          <Border CornerRadius="16" Padding="10,20">
+                            <Border.Style>
+                              <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource BentoGreenBgBrush}"/>
+                                <Style.Triggers>
+                                  <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource BentoGreenHoverBrush}"/>
+                                  </Trigger>
+                                </Style.Triggers>
+                              </Style>
+                            </Border.Style>
+                            <StackPanel HorizontalAlignment="Center">
+                              <Path Data="{StaticResource IconFolder}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="20" Height="20" Margin="0,0,0,8"/>
+                              <TextBlock Text="配置目录" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                          </Border>
+                        </Button>
+                      </Grid>
+                    </StackPanel>
+                  </Border>
+
+                  <!-- Search History Card -->
+                  <Button Grid.Column="2" Style="{StaticResource BentoCardButtonStyle}" Click="SettingsClearHistoryBtn_Click">
+                    <Border CornerRadius="24" Padding="22,20" MinHeight="146">
+                      <Border.Style>
+                        <Style TargetType="Border">
+                          <Setter Property="Background" Value="{DynamicResource BentoNeutralBgBrush}"/>
+                          <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                              <Setter Property="Background" Value="{DynamicResource BentoNeutralHoverBrush}"/>
+                            </Trigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Border.Style>
+                      <Grid>
+                        <Grid.RowDefinitions>
+                          <RowDefinition Height="Auto"/>
+                          <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                          <Path Data="{StaticResource IconHistory}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="20" Height="20" HorizontalAlignment="Left"/>
+                          <Path Data="{StaticResource IconDelete}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform" Width="14" Height="14" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Bottom" Margin="0,16,0,0">
+                          <TextBlock Text="搜索记录" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                          <TextBlock x:Name="SettingsHistorySummaryText" Text="共 0 条记录 · 点击清空" FontSize="12"
+                                     Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </Button>
+
+                  <!-- Cache Management Card -->
+                  <Button Grid.Column="4" Style="{StaticResource BentoCardButtonStyle}" Click="ClearCacheBtn_Click">
+                    <Border CornerRadius="24" Padding="22,20" MinHeight="146">
+                      <Border.Style>
+                        <Style TargetType="Border">
+                          <Setter Property="Background" Value="{DynamicResource BentoNeutralBgBrush}"/>
+                          <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                              <Setter Property="Background" Value="{DynamicResource BentoNeutralHoverBrush}"/>
+                            </Trigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Border.Style>
+                      <Grid>
+                        <Grid.RowDefinitions>
+                          <RowDefinition Height="Auto"/>
+                          <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                          <Path Data="{StaticResource IconDelete}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="19" Height="19" HorizontalAlignment="Left"/>
+                          <Path Data="{StaticResource IconReload}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform" Width="14" Height="14" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Bottom" Margin="0,16,0,0">
+                          <TextBlock Text="缓存管理" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                          <TextBlock x:Name="SettingsCacheSummaryText" Text="暂无本地缓存 · 点击清理" FontSize="12"
+                                     Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </Button>
+                </Grid>
+
+                <!-- Bento Row 3: Data Backup & Restore -->
+                <Grid Margin="0,16,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.45*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="1*"/>
+                  </Grid.ColumnDefinitions>
+
+                  <Button Grid.Column="0" Style="{StaticResource BentoCardButtonStyle}" Click="OpenSettingsBackupBtn_Click">
+                    <Border CornerRadius="24" Padding="22,20" MinHeight="146">
+                      <Border.Style>
+                        <Style TargetType="Border">
+                          <Setter Property="Background" Value="{DynamicResource BentoGreenBgBrush}"/>
+                          <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                              <Setter Property="Background" Value="{DynamicResource BentoGreenHoverBrush}"/>
+                            </Trigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Border.Style>
+                      <Grid>
+                        <Grid.RowDefinitions>
+                          <RowDefinition Height="Auto"/>
+                          <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                          <Path Data="{StaticResource IconExport}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="21" Height="21" HorizontalAlignment="Left"/>
+                          <Path Data="{StaticResource IconArrowRight}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="14" Height="14" HorizontalAlignment="Right" Opacity="0.7"/>
+                        </Grid>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Bottom" Margin="0,16,0,0">
+                          <TextBlock Text="数据备份与恢复" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                          <TextBlock x:Name="SettingsBackupSummaryText" Text="导出与恢复收藏、历史及全部配置" FontSize="12"
+                                     Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </Button>
+
+                  <Button Grid.Column="2" Style="{StaticResource BentoCardButtonStyle}" Click="ExportBackupBtn_Click">
+                    <Border CornerRadius="24" Padding="22,20" MinHeight="146">
+                      <Border.Style>
+                        <Style TargetType="Border">
+                          <Setter Property="Background" Value="{DynamicResource BentoNeutralBgBrush}"/>
+                          <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                              <Setter Property="Background" Value="{DynamicResource BentoNeutralHoverBrush}"/>
+                            </Trigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Border.Style>
+                      <Grid>
+                        <Grid.RowDefinitions>
+                          <RowDefinition Height="Auto"/>
+                          <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                          <Path Data="{StaticResource IconExport}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="19" Height="19" HorizontalAlignment="Left"/>
+                          <Path Data="{StaticResource IconDownload}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform" Width="14" Height="14" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Bottom" Margin="0,16,0,0">
+                          <TextBlock Text="导出数据" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                          <TextBlock Text="保存备份文件 (.json)" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </Button>
+
+                  <Button Grid.Column="4" Style="{StaticResource BentoCardButtonStyle}" Click="QuickRestoreBackupBtn_Click">
+                    <Border CornerRadius="24" Padding="22,20" MinHeight="146">
+                      <Border.Style>
+                        <Style TargetType="Border">
+                          <Setter Property="Background" Value="{DynamicResource BentoNeutralBgBrush}"/>
+                          <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                              <Setter Property="Background" Value="{DynamicResource BentoNeutralHoverBrush}"/>
+                            </Trigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Border.Style>
+                      <Grid>
+                        <Grid.RowDefinitions>
+                          <RowDefinition Height="Auto"/>
+                          <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                          <Path Data="{StaticResource IconImport}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="20" Height="20" HorizontalAlignment="Left"/>
+                          <Path Data="{StaticResource IconReload}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform" Width="14" Height="14" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Bottom" Margin="0,16,0,0">
+                          <TextBlock Text="恢复数据" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                          <TextBlock Text="从备份文件导入恢复" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </Button>
+                </Grid>
+
+                <Border x:Name="SettingsBentoFeedbackBorder" Margin="0,16,0,0" Padding="14,10" CornerRadius="14" BorderThickness="1" Visibility="Collapsed">
+                  <TextBlock x:Name="SettingsBentoFeedbackText" TextWrapping="Wrap" FontSize="12.5"/>
+                </Border>
+
+                <Border Background="{DynamicResource StatsCardBgBrush}" CornerRadius="20" Padding="18,9" HorizontalAlignment="Center" Margin="0,26,0,0">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource IconInfo}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="关于 韩漫下载助手 v1.0.0" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+
+              <!-- Sub-view 1: Account & Risk Control Inline Panel -->
+              <StackPanel x:Name="SettingsAccountPanel" Visibility="Collapsed" MaxWidth="740" HorizontalAlignment="Left" Margin="28,22,28,32">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                  <Button Style="{StaticResource IconCircleButtonStyle}" Click="SettingsSubBackBtn_Click" ToolTip="返回设置">
+                    <Path Data="{StaticResource IconArrowLeft}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="17" Height="17"/>
+                  </Button>
+                  <TextBlock Text="账号登录与防风控设置" FontSize="20" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="22,20">
+                  <StackPanel>
+                    <Border Background="{DynamicResource BgSoftBrush}" BorderBrush="{DynamicResource BorderBrushTheme}" BorderThickness="1" CornerRadius="12" Padding="12,10" Margin="0,0,0,14">
+                      <TextBlock FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"
+                                 Text="登录说明：密码使用 Windows DPAPI 本地加密保存。点击下方「弹出登录与滑块验证窗口」会打开内置浏览器并自动填入账号密码，由您亲自滑动滑块完成验证登录，Cookie 将持久化保存。"/>
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                      <Button Style="{StaticResource PrimaryButtonStyle}" Content="弹出登录与滑块验证窗口" Click="OpenLoginPopupBtn_Click" Margin="0,0,10,0"/>
+                      <Button Style="{StaticResource SecondaryButtonStyle}" Content="重置熔断状态" Click="ResetCircuitBreakerBtn_Click"/>
+                    </StackPanel>
+
+                    <Grid Margin="0,0,0,14">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0">
+                        <TextBlock Text="网站账号" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6"/>
+                        <TextBox x:Name="SetLoginUserBox" Style="{StaticResource ModernTextBoxStyle}"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Text="网站密码 (留空则保留当前已加密密码)" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6"/>
+                        <PasswordBox x:Name="SetLoginPassBox" Padding="12,8" Background="{DynamicResource InputBgBrush}" Foreground="{DynamicResource TextBrush}"
+                                     BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1.5"/>
+                      </StackPanel>
+                    </Grid>
+
+                    <!-- Granular Anti-Risk-Control Toggles -->
+                    <Border Background="{DynamicResource BgSoftBrush}" BorderBrush="{DynamicResource BorderBrushTheme}"
+                            BorderThickness="1" CornerRadius="14" Padding="14,12" Margin="0,0,0,14">
+                      <StackPanel>
+                        <CheckBox x:Name="SetRiskControlEnabledCheck" Style="{StaticResource ModernCheckBoxStyle}"
+                                  FontWeight="SemiBold" FontSize="13"
+                                  Content="启用防风控保护总开关（默认开启；关闭后进入极速模式）"
+                                  Checked="RiskControlToggle_Changed" Unchecked="RiskControlToggle_Changed"/>
+
+                        <Border x:Name="SetRiskControlOffWarning" Background="{DynamicResource RoseSoftBrush}"
+                                BorderBrush="{DynamicResource RoseBrush}" BorderThickness="1" CornerRadius="10"
+                                Padding="10,7" Margin="0,8,0,2" Visibility="Collapsed">
+                          <TextBlock FontSize="11.5" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"
+                                     Text="极速模式提示：已关闭防风控保护，推荐页仅在本次软件运行期间内存缓存（下次重启自动重新加载），搜索、海报页、详情与浏览器下载均跳过人工延时与配额等待。频繁高速访问可能触发网站 429 或 IP 限制。"/>
+                        </Border>
+
+                        <StackPanel x:Name="SetRiskControlSubPanel" Margin="22,8,0,0">
+                          <TextBlock Text="细分策略开关（按需独立控制，默认全开）：" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6"/>
+                          <CheckBox x:Name="SetRiskRecommendDiskCacheCheck" Style="{StaticResource ModernCheckBoxStyle}"
+                                    Content="推荐页本地持久化缓存（关闭后仅本次运行内存缓存，下次重开软件自动重新加载）"
+                                    Margin="0,0,0,6" Checked="RiskControlToggle_Changed" Unchecked="RiskControlToggle_Changed"/>
+                          <CheckBox x:Name="SetRiskBrowsePacingCheck" Style="{StaticResource ModernCheckBoxStyle}"
+                                    Content="浏览 / 搜索 / 海报详情控频延时与搜索会话缓存（关闭后极速加载页面）"
+                                    Margin="0,0,0,6" Checked="RiskControlToggle_Changed" Unchecked="RiskControlToggle_Changed"/>
+                          <CheckBox x:Name="SetRiskDownloadThrottleCheck" Style="{StaticResource ModernCheckBoxStyle}"
+                                    Content="下载间隔与每小时 100 文件 IP 配额保护（关闭后极速连续下载）"
+                                    Margin="0,0,0,6" Checked="RiskControlToggle_Changed" Unchecked="RiskControlToggle_Changed"/>
+                          <CheckBox x:Name="SetRiskCircuitBreakerCheck" Style="{StaticResource ModernCheckBoxStyle}"
+                                    Content="异常触发自动熔断冷却锁（关闭后不锁定倒计时，仍保留登录与滑块验证弹窗）"
+                                    Checked="RiskControlToggle_Changed" Unchecked="RiskControlToggle_Changed"/>
+                        </StackPanel>
+                      </StackPanel>
+                    </Border>
+
+                    <StackPanel x:Name="SetRiskParamsPanel">
+                      <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="12"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                          <TextBlock Text="浏览翻页最小延时 (ms，建议 2500)" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,5"/>
+                          <TextBox x:Name="SetMinBrowseDelayBox" Style="{StaticResource ModernTextBoxStyle}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                          <TextBlock Text="浏览翻页最大延时 (ms，建议 5000)" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,5"/>
+                          <TextBox x:Name="SetMaxBrowseDelayBox" Style="{StaticResource ModernTextBoxStyle}"/>
+                        </StackPanel>
+                      </Grid>
+
+                      <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="12"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                          <TextBlock Text="下载任务最小间隔 (ms，建议 3500)" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,5"/>
+                          <TextBox x:Name="SetMinDownloadDelayBox" Style="{StaticResource ModernTextBoxStyle}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                          <TextBlock Text="下载任务最大间隔 (ms，建议 6500)" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,5"/>
+                          <TextBox x:Name="SetMaxDownloadDelayBox" Style="{StaticResource ModernTextBoxStyle}"/>
+                        </StackPanel>
+                      </Grid>
+
+                      <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="12"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                          <TextBlock Text="每分钟最大请求上限 (默认 15 次)" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,5"/>
+                          <TextBox x:Name="SetMaxReqPerMinBox" Style="{StaticResource ModernTextBoxStyle}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                          <TextBlock Text="每小时最大下载数上限 (默认 80，防触发同 IP 100/h 限制)" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,5"/>
+                          <TextBox x:Name="SetMaxDownloadsPerHourBox" Style="{StaticResource ModernTextBoxStyle}"/>
+                        </StackPanel>
+                      </Grid>
+                    </StackPanel>
+
+                    <Border x:Name="SettingsAccountFeedbackBorder" Padding="12,9" CornerRadius="12" BorderThickness="1" Visibility="Collapsed" Margin="0,0,0,14">
+                      <TextBlock x:Name="SettingsAccountFeedbackText" TextWrapping="Wrap" FontSize="12.5"/>
+                    </Border>
+
+                    <Button Style="{StaticResource PrimaryButtonStyle}" Content="保存账号与防风控设置" HorizontalAlignment="Left" Click="SaveAccountSettingsBtn_Click"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+
+              <!-- Sub-view 2: Download Directory Inline Panel -->
+              <StackPanel x:Name="SettingsDownloadDirPanel" Visibility="Collapsed" MaxWidth="740" HorizontalAlignment="Left" Margin="28,22,28,32">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                  <Button Style="{StaticResource IconCircleButtonStyle}" Click="SettingsSubBackBtn_Click" ToolTip="返回设置">
+                    <Path Data="{StaticResource IconArrowLeft}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="17" Height="17"/>
+                  </Button>
+                  <TextBlock Text="下载保存位置设置" FontSize="20" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="22,20">
+                  <StackPanel>
+                    <TextBlock Text="默认下载保存文件夹" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6"/>
+                    <Grid Margin="0,0,0,12">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <TextBox x:Name="SetDownloadDirBox" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,8,0"/>
+                      <Button Grid.Column="1" Style="{StaticResource SmallActionButtonStyle}" Content="浏览文件夹..." Click="InlineBrowseDownloadDirBtn_Click" Margin="0,0,6,0"/>
+                      <Button Grid.Column="2" Style="{StaticResource SmallActionButtonStyle}" Content="打开目录" Click="OpenDownloadDirBtn_Click"/>
+                    </Grid>
+
+                    <CheckBox x:Name="SetCreateSubfolderCheck" Style="{StaticResource ModernCheckBoxStyle}"
+                              Content="按漫画名称自动创建子文件夹（推荐）" Margin="0,0,0,16"/>
+
+                    <Border x:Name="SettingsDownloadDirFeedbackBorder" Padding="12,9" CornerRadius="12" BorderThickness="1" Visibility="Collapsed" Margin="0,0,0,14">
+                      <TextBlock x:Name="SettingsDownloadDirFeedbackText" TextWrapping="Wrap" FontSize="12.5"/>
+                    </Border>
+
+                    <Button Style="{StaticResource PrimaryButtonStyle}" Content="保存默认下载位置设置" HorizontalAlignment="Left" Click="SaveDownloadDirSettingsBtn_Click"/>
+                  </StackPanel>
+                </Border>
+
+                <!-- Custom Per-Manga / Named Download Location Presets -->
+                <Border Style="{StaticResource CardBorderStyle}" Padding="22,20" Margin="0,16,0,0">
+                  <StackPanel>
+                    <TextBlock Text="自定义下载位置配置（按漫画单独选用）" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                    <TextBlock Text="可在此新建多个常用保存配置，在任意漫画下载界面中直接切换选用；也可直接在漫画详情页右侧新建（默认以漫画名命名）。"
+                               FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                    <StackPanel x:Name="SettingsPresetsListHost" Margin="0,0,0,10"/>
+                    <TextBlock x:Name="SettingsPresetsEmptyText" Text="暂无自定义下载配置，可在下方新增，或在漫画下载界面直接新建。"
+                               FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,12"/>
+
+                    <Border Background="{DynamicResource BgSoftBrush}" BorderBrush="{DynamicResource BorderBrushTheme}"
+                            BorderThickness="1" CornerRadius="12" Padding="14,12">
+                      <StackPanel>
+                        <TextBlock Text="新建下载配置" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
+                        <Grid Margin="0,0,0,8">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel Grid.Column="0">
+                            <TextBlock Text="配置名称" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="SetNewPresetNameBox" Style="{StaticResource ModernTextBoxStyle}" Padding="10,7"/>
+                          </StackPanel>
+                          <StackPanel Grid.Column="2">
+                            <TextBlock Text="下载保存位置" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="SetNewPresetDirBox" Style="{StaticResource ModernTextBoxStyle}" Padding="10,7"/>
+                          </StackPanel>
+                          <Button Grid.Column="4" Style="{StaticResource SmallActionButtonStyle}" Content="浏览..."
+                                  VerticalAlignment="Bottom" Padding="12,8" Click="SettingsBrowseNewPresetDirBtn_Click"/>
+                        </Grid>
+                        <Button Style="{StaticResource TonalPillButtonStyle}" Content="新增下载配置" HorizontalAlignment="Left"
+                                Padding="14,6" Click="SettingsAddPresetBtn_Click"/>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+
+              <!-- Sub-view 3: Network & Mirrors Inline Panel -->
+              <StackPanel x:Name="SettingsNetworkPanel" Visibility="Collapsed" MaxWidth="740" HorizontalAlignment="Left" Margin="28,22,28,32">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                  <Button Style="{StaticResource IconCircleButtonStyle}" Click="SettingsSubBackBtn_Click" ToolTip="返回设置">
+                    <Path Data="{StaticResource IconArrowLeft}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="17" Height="17"/>
+                  </Button>
+                  <TextBlock Text="网络与镜像源设置" FontSize="20" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="22,20">
+                  <StackPanel>
+                    <TextBlock Text="绅士漫画站点 / 备用镜像地址" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8"/>
+                    <WrapPanel Margin="0,0,0,8">
+                      <Button Style="{StaticResource SmallActionButtonStyle}" Content="主站 wnacg.com" Tag="https://www.wnacg.com" Click="InlineMirrorPreset_Click" Margin="0,0,8,0"/>
+                      <Button Style="{StaticResource SmallActionButtonStyle}" Content="镜像 wn01.cfd" Tag="https://www.wn01.cfd" Click="InlineMirrorPreset_Click" Margin="0,0,8,0"/>
+                      <Button Style="{StaticResource SmallActionButtonStyle}" Content="镜像 wn01.ru" Tag="https://www.wn01.ru" Click="InlineMirrorPreset_Click"/>
+                    </WrapPanel>
+                    <TextBox x:Name="SetBaseUrlBox" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,16"/>
+
+                    <TextBlock Text="网络代理模式（修改后将平滑重启内置浏览器会话）" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8"/>
+                    <WrapPanel Margin="0,0,0,10">
+                      <RadioButton x:Name="SetProxySystemRadio" GroupName="InlineProxyMode" Style="{StaticResource PillTabRadioStyle}" Content="跟随系统代理 (推荐)" Margin="0,0,8,0" Checked="InlineProxyMode_Changed"/>
+                      <RadioButton x:Name="SetProxyCustomRadio" GroupName="InlineProxyMode" Style="{StaticResource PillTabRadioStyle}" Content="自定义 HTTP 代理" Margin="0,0,8,0" Checked="InlineProxyMode_Changed"/>
+                      <RadioButton x:Name="SetProxyDirectRadio" GroupName="InlineProxyMode" Style="{StaticResource PillTabRadioStyle}" Content="直连 (不使用代理)" Checked="InlineProxyMode_Changed"/>
+                    </WrapPanel>
+
+                    <WrapPanel x:Name="SetProxyPresetsPanel" Margin="0,0,0,8">
+                      <Button Style="{StaticResource SmallActionButtonStyle}" Content="Clash 7890" Tag="http://127.0.0.1:7890" Click="InlineProxyPreset_Click" Margin="0,0,6,0"/>
+                      <Button Style="{StaticResource SmallActionButtonStyle}" Content="Clash Verge 7897" Tag="http://127.0.0.1:7897" Click="InlineProxyPreset_Click" Margin="0,0,6,0"/>
+                      <Button Style="{StaticResource SmallActionButtonStyle}" Content="v2rayN 10809" Tag="http://127.0.0.1:10809" Click="InlineProxyPreset_Click"/>
+                    </WrapPanel>
+                    <TextBox x:Name="SetProxyUrlBox" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,16"/>
+
+                    <TextBlock Text="页面加载超时时间 (秒，范围 5 - 120)" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6"/>
+                    <TextBox x:Name="SetTimeoutBox" Style="{StaticResource ModernTextBoxStyle}" Width="140" HorizontalAlignment="Left" Margin="0,0,0,16"/>
+
+                    <Border x:Name="SettingsNetworkFeedbackBorder" Padding="12,9" CornerRadius="12" BorderThickness="1" Visibility="Collapsed" Margin="0,0,0,14">
+                      <TextBlock x:Name="SettingsNetworkFeedbackText" TextWrapping="Wrap" FontSize="12.5"/>
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal">
+                      <Button Style="{StaticResource PrimaryButtonStyle}" Content="保存网络设置" Click="SaveNetworkSettingsBtn_Click" Margin="0,0,10,0"/>
+                      <Button Style="{StaticResource SecondaryButtonStyle}" Content="测试站点连接" Click="TestInlineConnectionBtn_Click"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+
+              <!-- Sub-view 4: Queue & Logs Inline Panel -->
+              <StackPanel x:Name="SettingsQueueLogPanel" Visibility="Collapsed" MaxWidth="740" HorizontalAlignment="Left" Margin="28,22,28,32">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                  <Button Style="{StaticResource IconCircleButtonStyle}" Click="SettingsSubBackBtn_Click" ToolTip="返回设置">
+                    <Path Data="{StaticResource IconArrowLeft}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="17" Height="17"/>
+                  </Button>
+                  <TextBlock Text="下载队列与风控运行日志" FontSize="20" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="22,20">
+                  <StackPanel>
+                    <TextBlock x:Name="SettingsQueueDetailStatusText" Text="当前队列共 0 项" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                    <WrapPanel Margin="0,0,0,16">
+                      <Button Style="{StaticResource TonalPillButtonStyle}" Content="打开内置浏览器" Click="OpenBrowserWindowBtn_Click" Margin="0,0,8,6"/>
+                      <Button Style="{StaticResource SecondaryButtonStyle}" Content="打开下载目录" Click="OpenDownloadDirBtn_Click" Margin="0,0,8,6"/>
+                      <Button Style="{StaticResource SecondaryButtonStyle}" Content="打开配置目录" Click="OpenDataDirBtn_Click" Margin="0,0,8,6"/>
+                      <Button Style="{StaticResource SecondaryButtonStyle}" Content="清空下载队列" Click="QueueClearBtn_Click" Margin="0,0,0,6"/>
+                    </WrapPanel>
+
+                    <TextBlock Text="最近会话与风控日志 (wnacg-session.log)" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6"/>
+                    <TextBox x:Name="SettingsLogPreviewBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                             Height="280" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             VerticalContentAlignment="Top"
+                             Background="{DynamicResource InputBgBrush}" Foreground="{DynamicResource TextBrush}"
+                             BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1.5"
+                             FontFamily="Consolas, Cascadia Mono, monospace" FontSize="11.5" Padding="12"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+
+              <!-- Sub-view 5: Data Backup & Restore Inline Panel -->
+              <StackPanel x:Name="SettingsBackupPanel" Visibility="Collapsed" MaxWidth="740" HorizontalAlignment="Left" Margin="28,22,28,32">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                  <Button Style="{StaticResource IconCircleButtonStyle}" Click="SettingsSubBackBtn_Click" ToolTip="返回设置">
+                    <Path Data="{StaticResource IconArrowLeft}" Fill="{DynamicResource TextBrush}" Stretch="Uniform" Width="17" Height="17"/>
+                  </Button>
+                  <TextBlock Text="数据备份与恢复" FontSize="20" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="22,20">
+                  <StackPanel>
+                    <Border Background="{DynamicResource BgSoftBrush}" BorderBrush="{DynamicResource BorderBrushTheme}"
+                            BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,0,0,18">
+                      <StackPanel>
+                        <TextBlock Text="当前可备份数据" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock x:Name="SettingsBackupStatsText"
+                                   Text="收藏漫画 0 部 · 搜索记录 0 条 · 下载位置与防风控配置（备份自动剔除加密密码）"
+                                   FontSize="12.5" Foreground="{DynamicResource TextBrush}" Opacity="0.9" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="SettingsBackupPathText"
+                                   Text=""
+                                   FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                      </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="导出数据备份" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                    <TextBlock Text="将漫画收藏与阅读进度、搜索历史、已下载记录、下载位置及防风控参数打包为单个 .json 文件（不会导出加密密码）。"
+                               FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,5,0,14" TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal">
+                      <Button Style="{StaticResource PrimaryButtonStyle}" Click="ExportBackupBtn_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <Path Data="{StaticResource IconExport}" Fill="{DynamicResource AccentTextOnFillBrush}" Stretch="Uniform" Width="14" Height="14" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                          <TextBlock Text="导出数据到文件..." VerticalAlignment="Center"/>
+                        </StackPanel>
+                      </Button>
+                      <Button Style="{StaticResource SecondaryButtonStyle}" Content="打开配置目录" Click="OpenDataDirBtn_Click" Margin="10,0,0,0"/>
+                    </StackPanel>
+
+                    <Border Height="1" Background="{DynamicResource BorderBrushTheme}" Margin="0,20,0,18"/>
+
+                    <TextBlock Text="导入并恢复数据" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                    <TextBlock Text="恢复前会自动在配置目录生成安全快照（config.pre-restore.bak.json），并自动保留本机已加密账号密码与窗口位置。"
+                               FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,5,0,12" TextWrapping="Wrap"/>
+
+                    <WrapPanel Margin="0,0,0,14">
+                      <RadioButton x:Name="RestoreModeOverwriteRadio" GroupName="BackupRestoreMode"
+                                   Style="{StaticResource PillTabRadioStyle}"
+                                   Content="完整恢复（覆盖设置与数据）" IsChecked="True" Margin="0,0,8,6"/>
+                      <RadioButton x:Name="RestoreModeMergeRadio" GroupName="BackupRestoreMode"
+                                   Style="{StaticResource PillTabRadioStyle}"
+                                   Content="仅合并漫画收藏与搜索记录（保留当前设置）" Margin="0,0,0,6"/>
+                    </WrapPanel>
+
+                    <Button Style="{StaticResource TonalPillButtonStyle}" HorizontalAlignment="Left" Click="ImportBackupBtn_Click">
+                      <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconImport}" Fill="{DynamicResource AccentTextBrush}" Stretch="Uniform" Width="14" Height="14" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="选择备份文件并恢复..." VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Button>
+
+                    <Border x:Name="SettingsBackupFeedbackBorder" Padding="12,9" CornerRadius="12" BorderThickness="1" Visibility="Collapsed" Margin="0,16,0,0">
+                      <TextBlock x:Name="SettingsBackupFeedbackText" TextWrapping="Wrap" FontSize="12.5"/>
+                    </Border>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>
+        </Grid>
+
+        <!-- Floating Toast Pill -->
+        <Border x:Name="ToastBorder" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,26"
+                Padding="18,10" CornerRadius="20" Background="{DynamicResource BgElevatedBrush}"
+                BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1.2" Visibility="Collapsed"
+                IsHitTestVisible="False">
+          <Border.RenderTransform>
+            <TranslateTransform x:Name="ToastTransform" Y="0"/>
+          </Border.RenderTransform>
+          <Border.Effect>
+            <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.18" Color="#11210E"/>
+          </Border.Effect>
+          <StackPanel Orientation="Horizontal">
+            <Path Data="{StaticResource IconCheckCircle}" Fill="{DynamicResource AccentBrush}" Stretch="Uniform" Width="15" Height="15" Margin="0,0,8,0"/>
+            <TextBlock x:Name="ToastText" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

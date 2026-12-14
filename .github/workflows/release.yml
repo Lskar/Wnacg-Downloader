@@ -1,0 +1,41 @@
+name: Build and Release Installer
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-installer:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build tests, binary and Windows installer
+        shell: pwsh
+        run: ./scripts/build-installer.ps1
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.exe
+          generate_notes: false
+          body: |
+            ## 更新内容
+
+            - 桌面端安装包（已内置 .NET 8 运行时，安装后即可使用）
+            - 支持韩漫分类与分页浏览、数字页码直达、全站搜索整理
+            - 支持详情页多保存路径配置、队列顺序下载与本地收藏管理
+            - 支持在设置中开启或关闭防风控保护

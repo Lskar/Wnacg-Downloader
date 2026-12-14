@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>韩漫下载助手</AssemblyName>
+    <RootNamespace>WnacgMangaApp</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>韩漫下载助手</Product>
+    <Description>基于 WebView2 真实浏览器会话的绅士漫画韩漫浏览、收藏与防风控批量下载桌面工具</Description>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableDefaultApplicationDefinition>true</EnableDefaultApplicationDefinition>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="WnacgMangaApp.Tests\**" />
+    <EmbeddedResource Remove="WnacgMangaApp.Tests\**" />
+    <None Remove="WnacgMangaApp.Tests\**" />
+    <Page Remove="WnacgMangaApp.Tests\**" />
+  </ItemGroup>
+</Project>

@@ -31,7 +31,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: "韩漫下载助手 ${{ github.ref_name }}"
-          files: release/*.exe
+          files: |
+            release/*.exe
+            release/*.zip
           generate_notes: false
           body: |
             ## 软件简介

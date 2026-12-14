@@ -34,37 +34,51 @@ if ($LASTEXITCODE -ne 0) {
 
 Get-ChildItem $PublishDir -Include *.xml, *.pdb -File | Remove-Item -Force -ErrorAction SilentlyContinue
 
-$IsccPath = $null
-$IsccCmd = Get-Command iscc -ErrorAction SilentlyContinue
-if ($IsccCmd) {
-    $IsccPath = $IsccCmd.Source
-} else {
-    $Candidates = @(
-        (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe"),
-        (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"),
-        (Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe")
-    )
-    foreach ($candidate in $Candidates) {
-        if (-not [string]::IsNullOrWhiteSpace($candidate) -and (Test-Path $candidate)) {
-            $IsccPath = $candidate
-            break
+if (-not (Test-Path $ReleaseDir)) {
+    New-Item -ItemType Directory -Path $ReleaseDir -Force | Out-Null
+}
+
+if (Test-Path $IssFile) {
+    $IsccPath = $null
+    $IsccCmd = Get-Command iscc -ErrorAction SilentlyContinue
+    if ($IsccCmd) {
+        $IsccPath = $IsccCmd.Source
+    } else {
+        $Candidates = @(
+            (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe"),
+            (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"),
+            (Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe")
+        )
+        foreach ($candidate in $Candidates) {
+            if (-not [string]::IsNullOrWhiteSpace($candidate) -and (Test-Path $candidate)) {
+                $IsccPath = $candidate
+                break
+            }
         }
     }
-}
 
-if (-not $IsccPath) {
-    throw "ISCC.exe (Inno Setup 6) not found. Please install Inno Setup 6 first."
-}
+    if (-not $IsccPath) {
+        throw "ISCC.exe (Inno Setup 6) not found. Please install Inno Setup 6 first."
+    }
 
-Write-Host "==> Compiling installer using $IsccPath..."
-& $IsccPath $IssFile
-if ($LASTEXITCODE -ne 0) {
-    throw "ISCC failed with exit code $LASTEXITCODE"
-}
+    Write-Host "==> Compiling installer using $IsccPath..."
+    & $IsccPath $IssFile
+    if ($LASTEXITCODE -ne 0) {
+        throw "ISCC failed with exit code $LASTEXITCODE"
+    }
 
-$InstallerExe = Get-ChildItem $ReleaseDir -Filter "Wnacg-Downloader-Setup-*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $InstallerExe) {
-    throw "Installer executable not found in $ReleaseDir"
-}
+    $InstallerExe = Get-ChildItem $ReleaseDir -Filter "Wnacg-Downloader-Setup-*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $InstallerExe) {
+        throw "Installer executable not found in $ReleaseDir"
+    }
 
-Write-Host "==> Built installer: $($InstallerExe.FullName) ($([Math]::Round($InstallerExe.Length / 1MB, 2)) MB)"
+    Write-Host "==> Built installer: $($InstallerExe.FullName) ($([Math]::Round($InstallerExe.Length / 1MB, 2)) MB)"
+} else {
+    $ZipPath = Join-Path $ReleaseDir "Wnacg-Downloader-win-x64.zip"
+    if (Test-Path $ZipPath) {
+        Remove-Item $ZipPath -Force
+    }
+    Compress-Archive -Path (Join-Path $PublishDir "*") -DestinationPath $ZipPath -CompressionLevel Optimal
+    $ZipInfo = Get-Item $ZipPath
+    Write-Host "==> Packed portable zip: $($ZipInfo.FullName) ($([Math]::Round($ZipInfo.Length / 1MB, 2)) MB)"
+}

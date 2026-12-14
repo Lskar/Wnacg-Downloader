@@ -20,7 +20,7 @@
 
 ## 本地编译与打包
 
-需要 .NET 8 SDK 和 Inno Setup 6：
+需要 .NET 8 SDK：
 
 ```powershell
 # 运行单元测试
@@ -29,7 +29,7 @@ dotnet run --project desktop/WnacgMangaApp.Tests/WnacgMangaApp.Tests.csproj
 # 编译 Release
 dotnet build desktop/WnacgMangaApp.csproj -c Release
 
-# 生成安装包 (输出到 release/ 目录)
+# 打包便携版 (输出到 release/ 目录)
 powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1
 ```
 

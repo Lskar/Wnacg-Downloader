@@ -1,5 +1,5 @@
-#define MyAppName "韩漫下载助手"
-#define MyAppVersion "1.0.0"
+﻿#define MyAppName "韩漫下载助手"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "Lskar"
 #define MyAppURL "https://github.com/Lskar/Wnacg-Downloader"
 #define MyAppExeName "韩漫下载助手.exe"
@@ -28,7 +28,7 @@ SolidCompression=yes
 WizardStyle=modern
 
 [Languages]
-Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "chinesesimplified"; MessagesFile: "compiler:Default.isl,Languages\ChineseSimplified.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

@@ -11,4 +11,4 @@ config.pre-restore.bak.json
 .vs/
 release/
 publish/
-installer/
+/installer/

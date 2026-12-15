@@ -1661,7 +1661,7 @@
                 <Border Background="{DynamicResource StatsCardBgBrush}" CornerRadius="20" Padding="18,9" HorizontalAlignment="Center" Margin="0,26,0,0">
                   <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconInfo}" Fill="{DynamicResource TextMutedBrush}" Stretch="Uniform" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                    <TextBlock Text="关于 韩漫下载助手 v1.0.1" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="关于 韩漫下载助手 v1.0.2" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                   </StackPanel>
                 </Border>
               </StackPanel>

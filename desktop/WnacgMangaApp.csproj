@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>韩漫下载助手</AssemblyName>
     <RootNamespace>WnacgMangaApp</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Product>韩漫下载助手</Product>
     <Description>基于 WebView2 真实浏览器会话的绅士漫画韩漫浏览、收藏与防风控批量下载桌面工具</Description>
     <Nullable>enable</Nullable>

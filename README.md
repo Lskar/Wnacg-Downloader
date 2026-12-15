@@ -14,7 +14,7 @@
 
 ## 安装与使用
 
-1. 前往 [Releases](https://github.com/Lskar/Wnacg-Downloader/releases) 下载最新的安装包 `Wnacg-Downloader-Setup-1.0.1.exe`（安装包界面为简体中文，已内置 .NET 8 运行时，安装后即可直接使用）。
+1. 前往 [Releases](https://github.com/Lskar/Wnacg-Downloader/releases) 下载最新的安装包 `Wnacg-Downloader-Setup-*.exe`（安装包界面为简体中文，已内置 .NET 8 运行时，安装后即可直接使用）。
 2. 双击安装运行（安装包已内置 .NET 8 运行时，系统需要 Windows 10 / 11 x64 及 WebView2 运行环境）。
 3. 进入设置填写网站账号密码（本地通过 Windows DPAPI 加密保存），点击登录会弹出内置浏览器窗口，手动完成滑块验证即可保持登录状态。
 

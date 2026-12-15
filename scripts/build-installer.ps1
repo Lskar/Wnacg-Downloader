@@ -7,7 +7,7 @@ $RootDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $TestProject = Join-Path $RootDir "desktop\WnacgMangaApp.Tests\WnacgMangaApp.Tests.csproj"
 $AppProject = Join-Path $RootDir "desktop\WnacgMangaApp.csproj"
 $PublishDir = Join-Path $RootDir "publish\win-x64"
-$IssFile = Join-Path $RootDir "installer\WnacgDownloader.iss"
+$IssFile = Join-Path $RootDir ".github\installer\WnacgDownloader.iss"
 $ReleaseDir = Join-Path $RootDir "release"
 
 Write-Host "==> Running tests..."

@@ -661,4 +661,38 @@ public sealed class ConfigService
         var savedFull = Save(restored);
         return (savedFull, savedFull.FavoriteMangas.Count, savedFull.SearchHistory.Count, safetyBackupPath);
     }
+
+    public static int UpdatePendingQueueTargetDirectory(
+        IEnumerable<DownloadTaskItem> queue,
+        ISet<string> activeDetailAids,
+        string? activeParentAid,
+        string? activeMangaTitle,
+        string newDirectory,
+        string newPresetName)
+    {
+        var normDir = NormalizeDownloadDirectory(newDirectory);
+        var activeSeriesKey = string.IsNullOrWhiteSpace(activeMangaTitle)
+            ? ""
+            : MangaMetadataParser.ExtractSeriesKey(activeMangaTitle);
+        var updated = 0;
+
+        foreach (var task in queue)
+        {
+            if (task == null || task.IsActive || task.Status == "已完成") continue;
+
+            var matched =
+                activeDetailAids.Contains(task.Aid) ||
+                (!string.IsNullOrEmpty(activeParentAid) && string.Equals(task.ParentAid, activeParentAid, StringComparison.Ordinal)) ||
+                (!string.IsNullOrEmpty(activeSeriesKey) &&
+                 string.Equals(MangaMetadataParser.ExtractSeriesKey(task.MangaTitle), activeSeriesKey, StringComparison.Ordinal));
+
+            if (!matched) continue;
+
+            task.TargetDirectory = normDir;
+            task.PresetName = newPresetName;
+            updated++;
+        }
+
+        return updated;
+    }
 }

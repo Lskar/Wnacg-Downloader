@@ -14,6 +14,8 @@ public sealed class DownloadTaskItem : INotifyPropertyChanged
     private string _sizeDisplay = "";
     private bool _isActive;
     private string _localSavedPath = "";
+    private string _targetDirectory = "";
+    private string _presetName = "";
 
     public string Id { get; set; } = "";
     public string Aid { get; set; } = "";
@@ -22,8 +24,32 @@ public sealed class DownloadTaskItem : INotifyPropertyChanged
     public string Title { get; set; } = "";
     public string ItemType { get; set; } = "单话";
     public string DownloadPageUrl { get; set; } = "";
-    public string TargetDirectory { get; set; } = "";
-    public string PresetName { get; set; } = "";
+
+    public string TargetDirectory
+    {
+        get => _targetDirectory;
+        set
+        {
+            if (!string.Equals(_targetDirectory, value, System.StringComparison.Ordinal))
+            {
+                _targetDirectory = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string PresetName
+    {
+        get => _presetName;
+        set
+        {
+            if (!string.Equals(_presetName, value, System.StringComparison.Ordinal))
+            {
+                _presetName = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     public bool IsChecked
     {

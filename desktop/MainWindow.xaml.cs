@@ -1884,13 +1884,28 @@ public partial class MainWindow : Window
 
     private int EnqueueDownloadItems(IEnumerable<MangaDownloadItem> items)
     {
-        var existingAids = new HashSet<string>(_downloadQueue.Select(q => q.Aid), StringComparer.Ordinal);
+        var existingByAid = new Dictionary<string, DownloadTaskItem>(StringComparer.Ordinal);
+        foreach (var existingTask in _downloadQueue)
+        {
+            existingByAid.TryAdd(existingTask.Aid, existingTask);
+        }
+
         var activeTarget = GetActiveDetailDownloadTarget();
         var added = 0;
         foreach (var item in items)
         {
-            if (!existingAids.Add(item.Aid)) continue;
-            _downloadQueue.Add(new DownloadTaskItem
+            if (existingByAid.TryGetValue(item.Aid, out var existing))
+            {
+                if (!existing.IsActive && existing.Status != "已完成")
+                {
+                    existing.TargetDirectory = activeTarget.Directory;
+                    existing.PresetName = activeTarget.PresetName;
+                    existing.IsChecked = true;
+                }
+                continue;
+            }
+
+            var newTask = new DownloadTaskItem
             {
                 Id = Guid.NewGuid().ToString("N"),
                 Aid = item.Aid,
@@ -1903,7 +1918,9 @@ public partial class MainWindow : Window
                 PresetName = activeTarget.PresetName,
                 IsChecked = true,
                 Status = item.IsDownloaded ? "待重新下载" : "待下载"
-            });
+            };
+            existingByAid[item.Aid] = newTask;
+            _downloadQueue.Add(newTask);
             added++;
         }
         UpdateQueueSummary();
@@ -2170,6 +2187,7 @@ public partial class MainWindow : Window
 
     private void ChangeDownloadDirBtn_Click(object sender, RoutedEventArgs e)
     {
+        var oldDefaultDir = ConfigService.NormalizeDownloadDirectory(_config.DownloadDirectory);
         var dialog = new OpenFolderDialog
         {
             Title = "选择默认漫画下载保存文件夹",
@@ -2181,10 +2199,39 @@ public partial class MainWindow : Window
         {
             _config.DownloadDirectory = dialog.FolderName;
             SaveAndSyncConfig();
+
+            var newDefaultDir = ConfigService.NormalizeDownloadDirectory(_config.DownloadDirectory);
+            var synced = 0;
+            foreach (var q in _downloadQueue)
+            {
+                if (q.IsActive || q.Status == "已完成") continue;
+                var qNorm = ConfigService.NormalizeDownloadDirectory(q.TargetDirectory);
+                if (q.PresetName == "默认下载目录" || string.Equals(qNorm, oldDefaultDir, StringComparison.OrdinalIgnoreCase))
+                {
+                    q.TargetDirectory = newDefaultDir;
+                    synced++;
+                }
+            }
+
             RefreshDetailSavePathUi();
             RefreshSettingsDashboard();
-            ShowToast($"已更改默认下载位置：{dialog.FolderName}");
+            ShowToast(synced > 0
+                ? $"已更改默认下载位置：{dialog.FolderName}（已同步队列中 {synced} 项）"
+                : $"已更改默认下载位置：{dialog.FolderName}");
         }
+    }
+
+    private int SyncPendingQueueTargetForActiveManga(string targetDir, string presetName)
+    {
+        var activeAids = new HashSet<string>(_rawDetailItems.Select(i => i.Aid), StringComparer.Ordinal);
+        var activeTitle = DetailTitleText.Text == "漫画详情" ? _activeMangaCard?.Title : DetailTitleText.Text;
+        return ConfigService.UpdatePendingQueueTargetDirectory(
+            _downloadQueue,
+            activeAids,
+            _activeMangaCard?.Aid,
+            activeTitle,
+            targetDir,
+            presetName);
     }
 
     private void OpenDownloadDirBtn_Click(object sender, RoutedEventArgs e)
@@ -2228,9 +2275,12 @@ public partial class MainWindow : Window
         DetailSaveDirText.Text = string.IsNullOrEmpty(selected.Id)
             ? _config.DownloadDirectory
             : selected.Directory;
-        ShowToast(string.IsNullOrEmpty(selected.Id)
+        var presetLabel = string.IsNullOrEmpty(selected.Id) ? "默认下载目录" : selected.Name;
+        var synced = SyncPendingQueueTargetForActiveManga(DetailSaveDirText.Text, presetLabel);
+        var baseMsg = string.IsNullOrEmpty(selected.Id)
             ? "已保存设置：使用默认下载目录"
-            : $"已保存本漫画下载配置「{selected.Name}」");
+            : $"已保存本漫画下载配置「{selected.Name}」";
+        ShowToast(synced > 0 ? $"{baseMsg}（已同步队列中 {synced} 项）" : baseMsg);
     }
 
     private void DetailToggleNewPresetBtn_Click(object sender, RoutedEventArgs e)
@@ -2289,7 +2339,10 @@ public partial class MainWindow : Window
             DetailNewPresetPanel.Visibility = Visibility.Collapsed;
             RefreshDetailSavePathUi();
             RefreshSettingsDashboard();
-            ShowToast($"已新建并选用下载配置「{preset.Name}」");
+            var synced = SyncPendingQueueTargetForActiveManga(preset.Directory, preset.Name);
+            ShowToast(synced > 0
+                ? $"已新建并选用下载配置「{preset.Name}」（已同步队列中 {synced} 项）"
+                : $"已新建并选用下载配置「{preset.Name}」");
         }
         catch (Exception ex)
         {

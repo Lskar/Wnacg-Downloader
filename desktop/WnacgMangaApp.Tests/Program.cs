@@ -474,6 +474,32 @@ void AssertTrue(bool cond, string label)
         var archiveDir = ConfigService.ResolveDownloadTargetDirectory("人妻獵人", saved.DownloadDirectory, saved.CreateMangaSubfolder, Path.Combine(tmpDir, "Archive"));
         AssertEq(Path.GetFullPath(archiveDir), Path.GetFullPath(Path.Combine(tmpDir, "Archive", "人妻獵人")), "Generic archive folder still creates manga subfolder");
 
+        // UpdatePendingQueueTargetDirectory updates queued pending items for active manga across Trad/Simp variants
+        var qTarget = Path.Combine(tmpDir, "AuthorA", "测试漫画甲");
+        var qOtherDir = Path.Combine(tmpDir, "AuthorB", "测试漫画乙");
+        var queue = new List<DownloadTaskItem>
+        {
+            new() { Aid = "901", ParentAid = "900", MangaTitle = "測試漫畫甲 47-48話", TargetDirectory = saved.DownloadDirectory, PresetName = "默认下载目录", Status = "待下载" },
+            new() { Aid = "902", ParentAid = "", MangaTitle = "測試漫畫甲 49-50話", TargetDirectory = saved.DownloadDirectory, PresetName = "默认下载目录", Status = "待重新下载" },
+            new() { Aid = "903", ParentAid = "900", MangaTitle = "測試漫畫甲 45-46話", TargetDirectory = saved.DownloadDirectory, PresetName = "默认下载目录", Status = "已完成" },
+            new() { Aid = "904", ParentAid = "900", MangaTitle = "測試漫畫甲 51-52話", TargetDirectory = saved.DownloadDirectory, PresetName = "默认下载目录", IsActive = true, Status = "下载中" },
+            new() { Aid = "999", ParentAid = "990", MangaTitle = "測試漫畫乙 1-2話", TargetDirectory = qOtherDir, PresetName = "测试漫画乙", Status = "待下载" }
+        };
+        var syncedCount = ConfigService.UpdatePendingQueueTargetDirectory(
+            queue,
+            new HashSet<string>(StringComparer.Ordinal) { "901" },
+            "900",
+            "測試漫畫甲",
+            qTarget,
+            "測試漫畫甲");
+        AssertEq(syncedCount, 2, "Only matching non-active non-completed queued tasks are updated");
+        AssertEq(Path.GetFullPath(queue[0].TargetDirectory), Path.GetFullPath(qTarget), "Queued task matched by AID/ParentAid updated");
+        AssertEq(queue[0].PresetName, "測試漫畫甲", "Updated PresetName for queue[0]");
+        AssertEq(Path.GetFullPath(queue[1].TargetDirectory), Path.GetFullPath(qTarget), "Queued task matched by Trad/Simp series key updated");
+        AssertEq(Path.GetFullPath(queue[2].TargetDirectory), Path.GetFullPath(saved.DownloadDirectory), "Completed task keeps original path");
+        AssertEq(Path.GetFullPath(queue[3].TargetDirectory), Path.GetFullPath(saved.DownloadDirectory), "Active downloading task keeps original path");
+        AssertEq(Path.GetFullPath(queue[4].TargetDirectory), Path.GetFullPath(qOtherDir), "Different manga in queue is untouched");
+
         var reloaded = svc.Load();
         AssertEq(reloaded.FavoriteMangas.Count, 1, "Favorites persisted");
         AssertEq(reloaded.RecentDownloadTimestampsUtc.Count, 1, "Recent download timestamp persisted");
